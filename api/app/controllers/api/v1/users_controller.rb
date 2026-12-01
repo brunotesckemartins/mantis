@@ -8,7 +8,7 @@ module Api
           @technicians = User.where(role: 'technician')
           render json: @technicians, only: [:id, :name, :email]
         else
-          render json: { error: 'Acesso negado.' }, status: :unauthorized
+          render json: { error: 'Acesso negado.' }, status: :forbidden
         end
       end
 

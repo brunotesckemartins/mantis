@@ -26,7 +26,7 @@ module Api
             ranking: ranking
           }
         else
-          render json: { error: 'Acesso negado.' }, status: :unauthorized
+          render json: { error: 'Acesso negado.' }, status: :forbidden
         end
       end
     end

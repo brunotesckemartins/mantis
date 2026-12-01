@@ -39,6 +39,10 @@ module Api
 
       def create
         @ticket = current_user.requested_tickets.new(ticket_params)
+        if @ticket.category && !@ticket.category.active
+          return render json: { errors: ['Categoria selecionada está inativa.'] }, status: :unprocessable_entity
+        end
+
         if @ticket.save
           @ticket.ticket_events.create!(user: current_user, content: "Chamado aberto.")
           
@@ -52,11 +56,14 @@ module Api
       def assume
         @ticket = Ticket.find(params[:id])
         if current_user.technician? && @ticket.status == 'aberto'
-          @ticket.update(technician_id: current_user.id, status: 'em_atendimento')
-          @ticket.ticket_events.create!(user: current_user, content: "Técnico #{current_user.name} assumiu o chamado.")
-          
-          PushNotificationService.send_notification(@ticket.requester, "Chamado Assumido", "Seu chamado foi assumido pelo técnico #{current_user.name}.")
-          render json: ticket_json(@ticket), status: :ok
+          if @ticket.update(technician_id: current_user.id, status: 'em_atendimento')
+            @ticket.ticket_events.create!(user: current_user, content: "Técnico #{current_user.name} assumiu o chamado.")
+            
+            PushNotificationService.send_notification(@ticket.requester, "Chamado Assumido", "Seu chamado foi assumido pelo técnico #{current_user.name}.")
+            render json: ticket_json(@ticket), status: :ok
+          else
+            render json: { errors: @ticket.errors.full_messages }, status: :unprocessable_entity
+          end
         else
           render json: { error: 'Não é possível assumir este chamado.' }, status: :unprocessable_entity
         end
@@ -65,14 +72,17 @@ module Api
       # NOVA FUNÇÃO: Des-assumir chamado
       def unassume
         @ticket = Ticket.find(params[:id])
-        # Apenas o técnico que assumiu pode des-assumir
-        if current_user.technician? && @ticket.technician_id == current_user.id
-          @ticket.update(technician_id: nil, status: 'aberto')
-          @ticket.ticket_events.create!(user: current_user, content: "Técnico #{current_user.name} deixou o chamado e ele voltou para a fila.")
-          
-          render json: ticket_json(@ticket), status: :ok
+        # Apenas o técnico que assumiu pode des-assumir enquanto estiver em atendimento
+        if current_user.technician? && @ticket.technician_id == current_user.id && @ticket.status == 'em_atendimento'
+          if @ticket.update(technician_id: nil, status: 'aberto')
+            @ticket.ticket_events.create!(user: current_user, content: "Técnico #{current_user.name} deixou o chamado e ele voltou para a fila.")
+            
+            render json: ticket_json(@ticket), status: :ok
+          else
+            render json: { errors: @ticket.errors.full_messages }, status: :unprocessable_entity
+          end
         else
-          render json: { error: 'Ação não permitida ou chamado não está com você.' }, status: :unauthorized
+          render json: { error: 'Ação não permitida ou chamado não está em atendimento com você.' }, status: :forbidden
         end
       end
 
@@ -80,9 +90,19 @@ module Api
         @ticket = Ticket.find(params[:id])
         if current_user.technician? && @ticket.technician_id == current_user.id
           old_status = @ticket.status
-          resolved_at_time = params[:status] == 'resolvido' ? Time.current : nil
+          new_status = params[:status]
+
+          if new_status == 'resolvido' && params[:solution].blank?
+            return render json: { error: 'Informe a solução para resolver o chamado.' }, status: :unprocessable_entity
+          end
+
+          update_attrs = {
+            status: new_status,
+            solution: new_status == 'resolvido' ? params[:solution] : nil,
+            resolved_at: new_status == 'resolvido' ? Time.current : nil
+          }
           
-          if @ticket.update(status: params[:status], solution: params[:solution], resolved_at: resolved_at_time)
+          if @ticket.update(update_attrs)
             @ticket.ticket_events.create!(user: current_user, content: "Status alterado de '#{old_status}' para '#{@ticket.status}'.")
             
             if @ticket.status == 'resolvido'
@@ -95,15 +115,23 @@ module Api
             render json: { errors: @ticket.errors.full_messages }, status: :unprocessable_entity
           end
         else
-          render json: { error: 'Ação não permitida.' }, status: :unauthorized
+          render json: { error: 'Ação não permitida.' }, status: :forbidden
         end
       end
 
       def assign
         @ticket = Ticket.find(params[:id])
         if current_user.manager?
-          if @ticket.update(technician_id: params[:technician_id], status: 'em_atendimento')
-            tech = User.find(params[:technician_id])
+          if @ticket.status == 'resolvido'
+            return render json: { error: 'Não é possível atribuir um chamado já resolvido.' }, status: :unprocessable_entity
+          end
+
+          tech = User.find_by(id: params[:technician_id], role: 'technician')
+          unless tech
+            return render json: { error: 'Técnico inválido.' }, status: :unprocessable_entity
+          end
+
+          if @ticket.update(technician_id: tech.id, status: 'em_atendimento')
             @ticket.ticket_events.create!(user: current_user, content: "Gestor atribuiu o chamado ao técnico #{tech.name}.")
             
             PushNotificationService.send_notification(tech, "Novo Chamado Atribuído", "Você foi designado para o chamado #{@ticket.code}.")
@@ -112,17 +140,20 @@ module Api
             render json: { errors: @ticket.errors.full_messages }, status: :unprocessable_entity
           end
         else
-          render json: { error: 'Apenas gestores podem atribuir chamados.' }, status: :unauthorized
+          render json: { error: 'Apenas gestores podem atribuir chamados.' }, status: :forbidden
         end
       end
 
       def reopen
         @ticket = Ticket.find(params[:id])
         if current_user == @ticket.requester && @ticket.status == 'resolvido'
-          @ticket.update(status: 'aberto', solution: nil, resolved_at: nil, technician_id: nil)
-          @ticket.ticket_events.create!(user: current_user, content: "Chamado reaberto pelo solicitante.")
-          
-          render json: ticket_json(@ticket), status: :ok
+          if @ticket.update(status: 'aberto', solution: nil, resolved_at: nil, technician_id: nil)
+            @ticket.ticket_events.create!(user: current_user, content: "Chamado reaberto pelo solicitante.")
+            
+            render json: ticket_json(@ticket), status: :ok
+          else
+            render json: { errors: @ticket.errors.full_messages }, status: :unprocessable_entity
+          end
         else
           render json: { error: 'Não é possível reabrir este chamado.' }, status: :unprocessable_entity
         end
@@ -130,6 +161,10 @@ module Api
 
       def add_comment
         @ticket = Ticket.find(params[:id])
+        unless can_access_ticket?(@ticket)
+          return render json: { error: 'Acesso negado.' }, status: :forbidden
+        end
+
         @event = @ticket.ticket_events.new(user: current_user, content: params[:content])
         if @event.save
           if current_user == @ticket.requester && @ticket.technician

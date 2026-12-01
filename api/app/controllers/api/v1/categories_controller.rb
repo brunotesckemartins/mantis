@@ -21,7 +21,7 @@ module Api
             render json: { errors: @category.errors.full_messages }, status: :unprocessable_entity
           end
         else
-          render json: { error: 'Acesso negado.' }, status: :unauthorized
+          render json: { error: 'Acesso negado.' }, status: :forbidden
         end
       end
 
@@ -34,7 +34,7 @@ module Api
             render json: { errors: @category.errors.full_messages }, status: :unprocessable_entity
           end
         else
-          render json: { error: 'Acesso negado.' }, status: :unauthorized
+          render json: { error: 'Acesso negado.' }, status: :forbidden
         end
       end
 
