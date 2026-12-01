@@ -2,7 +2,7 @@
 import React, { createContext, useState, useEffect, ReactNode } from 'react';
 import { Platform } from 'react-native';
 import * as SecureStore from '../api/secureStore';
-import api from '../api/client';
+import api, { setUnauthorizedHandler } from '../api/client';
 import { registerForPushNotificationsAsync } from '../utils/notifications';
 import { getApiErrorMessage } from '../utils/apiError';
 
@@ -26,6 +26,19 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
 
+  const clearSession = async () => {
+    await SecureStore.deleteItemAsync('mantis_token');
+    await SecureStore.deleteItemAsync('mantis_user');
+    setUser(null);
+  };
+
+  useEffect(() => {
+    setUnauthorizedHandler(() => {
+      clearSession().catch(console.error);
+    });
+    return () => setUnauthorizedHandler(null);
+  }, []);
+
   useEffect(() => {
     async function loadStorageData() {
       try {
@@ -33,7 +46,15 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         const storedUser = await SecureStore.getItemAsync('mantis_user');
 
         if (storedToken && storedUser) {
-          setUser(JSON.parse(storedUser));
+          const parsedUser = JSON.parse(storedUser);
+          setUser(parsedUser);
+
+          // Valida se o token ainda e aceito pela API
+          api.get('/api/v1/profile').catch((err) => {
+            if (err?.response?.status === 401) {
+              clearSession().catch(console.error);
+            }
+          });
 
           // Tenta registrar o push token em segundo plano sem travar o app
           if (Platform.OS !== 'web') {
@@ -45,9 +66,12 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
               })
               .catch(() => {});
           }
+        } else if (storedToken || storedUser) {
+          await clearSession();
         }
       } catch (error) {
         console.error('Erro ao carregar dados do storage', error);
+        await clearSession().catch(() => {});
       } finally {
         setLoading(false);
       }
@@ -101,9 +125,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   async function signOut() {
     try {
-      await SecureStore.deleteItemAsync('mantis_token');
-      await SecureStore.deleteItemAsync('mantis_user');
-      setUser(null);
+      await api.delete('/auth/logout').catch(() => {});
+      await clearSession();
 
       if (Platform.OS === 'web') {
         window.location.reload();
