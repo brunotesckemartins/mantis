@@ -1,12 +1,14 @@
 // mobile/src/screens/Home.tsx
-import React, { useState, useContext, useEffect, useCallback } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, SafeAreaView, ActivityIndicator } from 'react-native';
+import React, { useState, useContext, useCallback } from 'react';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, RefreshControl } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
 import { BlurView } from 'expo-blur';
 import { SPACING } from '../theme';
 import XmbBackground from '../components/XmbBackground';
 import GlassCard from '../components/GlassCard';
+import StatusBadge from '../components/StatusBadge';
 import { AuthContext } from '../contexts/AuthContext';
 import { ThemeContext } from '../contexts/ThemeContext';
 import api from '../api/client';
@@ -14,32 +16,32 @@ import api from '../api/client';
 export default function Home({ navigation }: any) {
   const [tickets, setTickets] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  
-  // adicionado o signOut no useContext
-  const { user, signOut } = useContext(AuthContext);
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState(false);
+  const { user } = useContext(AuthContext);
   const { isDark, colors } = useContext(ThemeContext);
 
-  const loadTickets = useCallback(async () => {
+  // carrega chamados e atualiza sempre que voltar pra home
+  const loadTickets = async () => {
     try {
-      const response = await api.get('/api/v1/tickets');
-      setTickets(response.data);
-    } catch (error: any) {
-      if (error.response?.status === 401) {
-        // se o token expirou, desloga o usuário e manda pro login
-        signOut(); 
-      } else {
-        console.error(error);
-      }
+      setError(false);
+      const res = await api.get('/api/v1/tickets');
+      setTickets(res.data);
+    } catch (err) {
+      console.error(err);
+      setError(true);
     } finally {
       setLoading(false);
+      setRefreshing(false);
     }
-  }, [signOut]);
+  };
 
-  useFocusEffect(
-    useCallback(() => {
-      loadTickets();
-    }, [loadTickets])
-  );
+  useFocusEffect(useCallback(() => { loadTickets(); }, []));
+
+  const onRefresh = () => {
+    setRefreshing(true);
+    loadTickets();
+  };
 
   const myAssignedTickets = tickets.filter(t => t.technician?.id === user?.id && t.status === 'em_atendimento');
   const openQueueTickets = tickets.filter(t => t.status === 'aberto');
@@ -60,11 +62,10 @@ export default function Home({ navigation }: any) {
           <Text style={[styles.ticketTitle, { color: colors.textPrimary }]}>{item.title}</Text>
           
           <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 8 }}>
-            <View style={[styles.badge, { backgroundColor: `${item.status === 'aberto' ? colors.statusWarning : colors.statusInfo}20`, borderColor: `${item.status === 'aberto' ? colors.statusWarning : colors.statusInfo}40` }]}>
-              <Text style={[styles.badgeText, { color: item.status === 'aberto' ? colors.statusWarning : colors.statusInfo }]}>{item.status.toUpperCase()}</Text>
-            </View>
+            <StatusBadge status={item.status} />
             <Text style={{ color: colors.textMuted, fontSize: 12, marginLeft: 10 }}>{item.requester?.name}</Text>
           </View>
+
         </View>
         <Feather name="chevron-right" size={20} color={colors.textMuted} />
       </View>
@@ -77,7 +78,8 @@ export default function Home({ navigation }: any) {
         <View style={styles.header}>
           <View>
             <Text style={[styles.greeting, { color: colors.textMuted }]}>Olá,</Text>
-            <Text style={[styles.userName, { color: colors.textPrimary }]}>{user?.name.split(' ')[0]}</Text>
+            {/* evita quebra caso o nome venha vazio */}
+            <Text style={[styles.userName, { color: colors.textPrimary }]}>{user?.name?.split(' ')[0] || 'Usuário'}</Text>
           </View>
           <TouchableOpacity onPress={() => navigation.navigate('Profile')}>
             <BlurView intensity={isDark ? 30 : 60} tint={isDark ? 'dark' : 'light'} style={styles.avatarBlur}>
@@ -86,7 +88,11 @@ export default function Home({ navigation }: any) {
           </TouchableOpacity>
         </View>
 
-        <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+        <ScrollView
+          contentContainerStyle={styles.scrollContent}
+          showsVerticalScrollIndicator={false}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.accentSilver} />}
+        >
           <View style={styles.quickActionsContainer}>
             <QuickAction icon="plus-circle" label="Novo Chamado" onPress={() => navigation.navigate('NewTicket')} />
             {user?.role === 'manager' && <QuickAction icon="activity" label="Painel" onPress={() => navigation.navigate('Dashboard')} />}
@@ -97,6 +103,16 @@ export default function Home({ navigation }: any) {
 
           {loading ? (
              <ActivityIndicator size="large" color={colors.accentSilver} style={{ marginTop: 50 }} />
+          ) : error ? (
+            <View style={{ alignItems: 'center', marginTop: 30, padding: 16 }}>
+              <Text style={{ color: colors.statusDanger, marginBottom: 12 }}>Erro ao carregar chamados.</Text>
+              <TouchableOpacity
+                onPress={() => { setLoading(true); loadTickets(); }}
+                style={{ paddingVertical: 10, paddingHorizontal: 18, borderRadius: 10, borderWidth: 1, borderColor: colors.border }}
+              >
+                <Text style={{ color: colors.accentSilver, fontWeight: 'bold' }}>Tentar novamente</Text>
+              </TouchableOpacity>
+            </View>
           ) : (
             <>
               {user?.role === 'technician' && (
@@ -117,7 +133,9 @@ export default function Home({ navigation }: any) {
                       <Text style={[styles.seeAll, { color: colors.accentSilver }]}>Ver todos</Text>
                     </TouchableOpacity>
                   </View>
-                  {tickets.slice(0, 5).map(t => <TicketCard key={t.id} item={t} />)}
+                  {tickets.length > 0 ? tickets.slice(0, 5).map(t => <TicketCard key={t.id} item={t} />) : (
+                    <Text style={{ color: colors.textMuted, marginLeft: 10 }}>Nenhum chamado recente.</Text>
+                  )}
                 </>
               )}
             </>
@@ -145,6 +163,4 @@ const styles = StyleSheet.create({
   seeAll: { fontSize: 14, fontWeight: '600' },
   ticketContent: { flexDirection: 'row', alignItems: 'center', padding: 20 },
   ticketTitle: { fontSize: 16, fontWeight: '600' },
-  badge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12, borderWidth: 1 },
-  badgeText: { fontSize: 11, fontWeight: 'bold' },
 });

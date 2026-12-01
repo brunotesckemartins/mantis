@@ -3,8 +3,16 @@ module Api
     class RegistrationsController < Devise::RegistrationsController
       respond_to :json
 
+      ALLOWED_ROLES = %w[requester technician].freeze
+
       def create
+        role = params.dig(:user, :role)
+        if role.present? && !ALLOWED_ROLES.include?(role)
+          return render json: { errors: ['Tipo de perfil inválido.'] }, status: :unprocessable_entity
+        end
+
         build_resource(sign_up_params)
+        resource.role = role if role.present?
 
         # BLINDAGEM DE SEGURANÇA:
         # Se o frontend não mandar um role, ou mandar algo inválido, força para 'requester'
@@ -31,7 +39,7 @@ module Api
       private
 
       def sign_up_params
-        params.require(:user).permit(:name, :email, :password, :password_confirmation, :role)
+        params.require(:user).permit(:name, :email, :password, :password_confirmation)
       end
     end
   end

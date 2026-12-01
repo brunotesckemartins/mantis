@@ -1,4 +1,3 @@
-// mobile/src/contexts/ThemeContext.tsx
 import React, { createContext, useState, ReactNode } from 'react';
 import { DARK_COLORS, LIGHT_COLORS } from '../theme';
 

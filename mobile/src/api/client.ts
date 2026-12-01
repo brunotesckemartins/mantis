@@ -1,11 +1,16 @@
 import axios from 'axios';
-import { Platform } from 'react-native';
 import * as SecureStore from './secureStore';
 
 // url padrao gravada no build; pode ser trocada no app (tela de login > servidor)
 export const DEFAULT_API_URL =
-  process.env.EXPO_PUBLIC_API_URL ?? 'https://pentagon-whacking-tubular.ngrok-free.dev';
+  process.env.EXPO_PUBLIC_API_URL || 'https://pentagon-whacking-tubular.ngrok-free.dev';
 const API_URL_KEY = 'mantis_api_url';
+
+let onUnauthorized: (() => void) | null = null;
+
+export function setUnauthorizedHandler(handler: (() => void) | null) {
+  onUnauthorized = handler;
+}
 
 const api = axios.create({
   baseURL: DEFAULT_API_URL,
@@ -13,7 +18,7 @@ const api = axios.create({
     'ngrok-skip-browser-warning': 'true',
     'Accept': 'application/json',
     'Content-Type': 'application/json',
-  }
+  },
 });
 
 // aceita "10.0.0.5:3000" ou "https://x.com/" e devolve "http://10.0.0.5:3000" / "https://x.com"
@@ -57,29 +62,33 @@ api.interceptors.request.use(
   async (config) => {
     await loadApiUrl();
     config.baseURL = getApiUrl();
-    const token = await SecureStore.getItemAsync('mantis_token');
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
+
+    const url = config.url || '';
+    const isAuthRoute = url === '/auth/login' || url === '/auth';
+    if (!isAuthRoute) {
+      const token = await SecureStore.getItemAsync('mantis_token');
+      if (token) {
+        config.headers.Authorization = `Bearer ${token}`;
+      }
     }
     config.headers['ngrok-skip-browser-warning'] = 'true';
     return config;
   },
-  (error) => Promise.reject(error)
+  (error) => Promise.reject(error),
 );
 
 api.interceptors.response.use(
   (response) => response,
-  async (error) => {
-    if (error.response?.status === 401) {
-      await SecureStore.deleteItemAsync('mantis_token');
-      await SecureStore.deleteItemAsync('mantis_user');
+  (error) => {
+    const status = error?.response?.status;
+    const url = error?.config?.url || '';
+    const isAuthRoute = url.includes('/auth/login') || url.includes('/auth/logout');
 
-      if (Platform.OS === 'web') {
-        window.location.reload();
-      }
+    if (status === 401 && !isAuthRoute && onUnauthorized) {
+      onUnauthorized();
     }
     return Promise.reject(error);
-  }
+  },
 );
 
 export default api;

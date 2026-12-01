@@ -1,5 +1,5 @@
 
-import React, { useContext, useState, useEffect } from 'react';
+import React, { useContext, useState, useEffect, useCallback } from 'react';
 import {
   View,
   Text,
@@ -11,6 +11,7 @@ import {
   Platform,
   ActivityIndicator,
 } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
 import { AuthContext } from '../contexts/AuthContext';
 import { ThemeContext } from '../contexts/ThemeContext';
 import { useToast } from '../contexts/ToastContext';
@@ -21,6 +22,8 @@ import XmbBackground from '../components/XmbBackground';
 import CustomSelect from '../components/CustomSelect';
 import GlassButton from '../components/GlassButton';
 import { SPACING } from '../theme';
+import { getApiErrorMessage } from '../utils/apiError';
+import { assetToPhoto, PickedPhoto } from '../utils/photos';
 
 export default function Profile() {
   const { signOut } = useContext(AuthContext);
@@ -32,6 +35,7 @@ export default function Profile() {
   const [profileData, setProfileData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
+  const [saving, setSaving] = useState(false);
 
   const [sectors, setSectors] = useState<any[]>([]);
   const [selectedSector, setSelectedSector] = useState('');
@@ -40,16 +44,7 @@ export default function Profile() {
   const [newPassword, setNewPassword] = useState('');
   const [identification, setIdentification] = useState('');
 
-  useEffect(() => {
-    fetchProfile(true);
-
-    api
-      .get('/api/v1/sectors')
-      .then(response => setSectors(response.data))
-      .catch(console.error);
-  }, []);
-
-  async function fetchProfile(showLoader = false) {
+  const fetchProfile = useCallback(async (showLoader = false) => {
     if (showLoader) {
       setLoading(true);
     }
@@ -71,9 +66,23 @@ export default function Profile() {
     } finally {
       setLoading(false);
     }
-  }
+  }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      fetchProfile(!profileData);
+    }, [fetchProfile]),
+  );
+
+  useEffect(() => {
+    api
+      .get('/api/v1/sectors')
+      .then(response => setSectors(response.data))
+      .catch(console.error);
+  }, []);
 
   async function handlePickAvatar() {
+    if (saving) return;
     try {
       const { status } =
         await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -87,14 +96,15 @@ export default function Profile() {
       }
 
       const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        mediaTypes: ['images'],
         allowsEditing: true,
         aspect: [1, 1],
         quality: 0.5,
       });
 
-      if (!result.canceled) {
-        await uploadAvatar(result.assets[0].uri);
+      if (!result.canceled && result.assets?.length > 0) {
+        const photo = assetToPhoto(result.assets[0], 0);
+        await uploadAvatar(photo);
       }
     } catch (err) {
       console.error(err);
@@ -102,22 +112,23 @@ export default function Profile() {
     }
   }
 
-  async function uploadAvatar(uri: string) {
+  async function uploadAvatar(photo: PickedPhoto) {
     const formData = new FormData();
+    setSaving(true);
 
     try {
       if (Platform.OS === 'web') {
-        const response = await fetch(uri);
+        const response = await fetch(photo.uri);
         const blob = await response.blob();
 
-        formData.append('avatar', blob, 'avatar.jpg');
+        formData.append('avatar', blob, photo.name);
       } else {
         formData.append(
           'avatar',
           {
-            uri,
-            name: 'avatar.jpg',
-            type: 'image/jpeg',
+            uri: photo.uri,
+            name: photo.name,
+            type: photo.type,
           } as any,
         );
       }
@@ -132,16 +143,20 @@ export default function Profile() {
       fetchProfile();
     } catch (err) {
       console.error(err);
-      showToast('Erro ao atualizar foto.', 'error');
+      showToast(getApiErrorMessage(err, 'Erro ao atualizar foto.'), 'error');
+    } finally {
+      setSaving(false);
     }
   }
 
   async function handleUpdateSector() {
+    if (saving) return;
     if (!selectedSector) {
       showToast('Selecione um setor primeiro.', 'error');
       return;
     }
 
+    setSaving(true);
     try {
       await api.patch('/api/v1/profile/sector', {
         sector_id: Number(selectedSector),
@@ -151,11 +166,15 @@ export default function Profile() {
       fetchProfile();
     } catch (err) {
       console.error(err);
-      showToast('Erro ao atualizar setor.', 'error');
+      showToast(getApiErrorMessage(err, 'Erro ao atualizar setor.'), 'error');
+    } finally {
+      setSaving(false);
     }
   }
 
   async function handleUpdateIdentification() {
+    if (saving) return;
+    setSaving(true);
     try {
       await api.patch('/api/v1/profile/identification', {
         identification,
@@ -165,16 +184,24 @@ export default function Profile() {
       fetchProfile();
     } catch (err) {
       console.error(err);
-      showToast('Erro ao atualizar identificação.', 'error');
+      showToast(getApiErrorMessage(err, 'Erro ao atualizar identificação.'), 'error');
+    } finally {
+      setSaving(false);
     }
   }
 
   async function handleChangePassword() {
+    if (saving) return;
     if (!currentPassword || !newPassword) {
       showToast('Preencha ambas as senhas.', 'error');
       return;
     }
+    if (newPassword.length < 6) {
+      showToast('A nova senha precisa ter no mínimo 6 caracteres.', 'error');
+      return;
+    }
 
+    setSaving(true);
     try {
       await api.patch('/api/v1/profile/password', {
         current_password: currentPassword,
@@ -187,14 +214,16 @@ export default function Profile() {
       setNewPassword('');
     } catch (err: any) {
       showToast(
-        err.response?.data?.error || 'Erro ao alterar senha.',
+        getApiErrorMessage(err, 'Erro ao alterar senha.'),
         'error',
       );
+    } finally {
+      setSaving(false);
     }
   }
 
   const sectorOptions = sectors.map(sector => ({
-    label: `${sector.name} (${sector.building})`,
+    label: sector.building ? `${sector.name} (${sector.building})` : sector.name,
     value: String(sector.id),
   }));
 
@@ -298,9 +327,11 @@ export default function Profile() {
             </View>
           </TouchableOpacity>
 
-          <Text style={[styles.changePhotoText, { color: colors.accentSilver }]}>
-            Alterar foto
-          </Text>
+          <TouchableOpacity onPress={handlePickAvatar} activeOpacity={0.7}>
+            <Text style={[styles.changePhotoText, { color: colors.accentSilver }]}>
+              Alterar foto
+            </Text>
+          </TouchableOpacity>
 
           <Text style={[styles.name, { color: colors.textPrimary }]}>
             {profileData.name}

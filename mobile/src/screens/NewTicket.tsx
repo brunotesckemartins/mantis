@@ -1,4 +1,3 @@
-// mobile/src/screens/NewTicket.tsx
 import React, { useState, useEffect, useContext, useCallback, useMemo, useRef } from 'react';
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView, Platform, KeyboardAvoidingView, ActivityIndicator } from 'react-native';
 import api from '../api/client';
@@ -20,7 +19,7 @@ export default function NewTicket({ navigation }: any) {
 
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
-  const [location, setLocation] = useState('');
+  const [location, setLocation] = useState(''); // <-- NOVO ESTADO
   const [priority, setPriority] = useState<PriorityValue>('media');
   const [categories, setCategories] = useState<Category[]>([]);
   const [categoryId, setCategoryId] = useState<string>('');
@@ -35,21 +34,13 @@ export default function NewTicket({ navigation }: any) {
   const submittedRef = useRef(false);
 
   const loadCategories = useCallback(async () => {
-    setLoadingCategories(true); 
-    setCategoriesError(false);
-    try { 
-      const res = await api.get('/api/v1/categories'); 
-      
-      // AQUI ESTÁ A CORREÇÃO: Filtra para manter apenas as categorias ativas
-      const activeCategories = res.data.filter((cat: Category) => cat.active !== false);
-      setCategories(activeCategories); 
-    } 
-    catch (error) { 
-      setCategoriesError(true); 
-    } 
-    finally { 
-      setLoadingCategories(false); 
+    setLoadingCategories(true); setCategoriesError(false);
+    try {
+      const res = await api.get('/api/v1/categories');
+      setCategories((res.data || []).filter((c: Category) => c.active !== false));
     }
+    catch (error) { setCategoriesError(true); } 
+    finally { setLoadingCategories(false); }
   }, []);
 
   useEffect(() => { loadCategories(); }, [loadCategories]);
@@ -64,18 +55,24 @@ export default function NewTicket({ navigation }: any) {
   const showCategoryError = submitAttempted && errors.categoryId;
   const showLocationError = (touched.location || submitAttempted) && !location.trim();
 
+  // Adicionado o location na verificação de "sujo"
   const isDirty = title.trim().length > 0 || description.trim().length > 0 || location.trim().length > 0 || photos.length > 0;
 
   useEffect(() => {
     const unsubscribe = navigation.addListener('beforeRemove', (e: any) => {
-      if (!isDirty || submittedRef.current) return;
+      if (submittedRef.current) return;
+      if (sending) {
+        e.preventDefault();
+        return;
+      }
+      if (!isDirty) return;
       e.preventDefault();
       confirmAction({
         title: 'Descartar chamado?', message: 'O que você preencheu será perdido.', confirmText: 'Descartar', cancelText: 'Continuar editando', destructive: true,
       }).then((discard) => { if (discard) navigation.dispatch(e.data.action); });
     });
     return unsubscribe;
-  }, [navigation, isDirty]);
+  }, [navigation, isDirty, sending]);
 
   async function handleCreate() {
     if (sending) return;
@@ -90,7 +87,7 @@ export default function NewTicket({ navigation }: any) {
       const formData = new FormData();
       formData.append('ticket[title]', title.trim());
       formData.append('ticket[description]', description.trim());
-      formData.append('ticket[location]', location.trim());
+      formData.append('ticket[location]', location.trim()); // <-- ENVIANDO O LOCAL
       formData.append('ticket[priority]', priority);
       formData.append('ticket[category_id]', categoryId);
 
@@ -134,6 +131,7 @@ export default function NewTicket({ navigation }: any) {
             <Text style={[styles.counter, { color: colors.textMuted }]}>{title.length}/{TITLE_MAX}</Text>
           </View>
 
+          {/* NOVO CAMPO: LOCALIZAÇÃO */}
           <Text style={[styles.label, { color: colors.textPrimary }]}>Localização / Setor</Text>
           <TextInput
             style={[styles.input, { backgroundColor: colors.surface, borderColor: showLocationError ? colors.statusDanger : colors.border, color: colors.textPrimary }]}
@@ -162,7 +160,7 @@ export default function NewTicket({ navigation }: any) {
               <TouchableOpacity onPress={loadCategories}><Text style={{ color: colors.accentSilver, fontWeight: 'bold' }}>Tentar novamente</Text></TouchableOpacity>
             </View>
           ) : categories.length === 0 ? (
-            <View style={[styles.stateBox, { borderColor: colors.border }]}><Text style={{ color: colors.textSecondary }}>Nenhuma categoria ativa disponível.</Text></View>
+            <View style={[styles.stateBox, { borderColor: colors.border }]}><Text style={{ color: colors.textSecondary }}>Nenhuma categoria disponível.</Text></View>
           ) : (
             <CustomSelect options={categoryOptions} selectedValue={categoryId} onValueChange={setCategoryId} placeholder="Selecione uma categoria" />
           )}

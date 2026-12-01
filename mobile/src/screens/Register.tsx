@@ -1,4 +1,3 @@
-// mobile/src/screens/Register.tsx
 import React, { useState, useContext } from 'react';
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView, KeyboardAvoidingView, Platform, ActivityIndicator } from 'react-native';
 import { ThemeContext } from '../contexts/ThemeContext';
@@ -7,6 +6,7 @@ import api from '../api/client';
 import XmbBackground from '../components/XmbBackground';
 import CustomSelect from '../components/CustomSelect';
 import { SPACING } from '../theme';
+import { getApiErrorMessage } from '../utils/apiError';
 
 export default function Register({ navigation }: any) {
   const { colors } = useContext(ThemeContext);
@@ -18,11 +18,9 @@ export default function Register({ navigation }: any) {
   const [role, setRole] = useState('requester');
   const [submitting, setSubmitting] = useState(false);
 
-  // OPÇÃO DE GESTOR ADICIONADA AQUI
   const roles = [
     { label: 'Solicitante (Aluno/Professor)', value: 'requester' },
     { label: 'Técnico (Suporte)', value: 'technician' },
-    { label: 'Gestor (Administração)', value: 'manager' }, 
   ];
 
   async function handleRegister() {
@@ -32,7 +30,7 @@ export default function Register({ navigation }: any) {
     if (!cleanName || !cleanEmail || !password) {
       showToast('Preencha todos os campos.', 'error'); return;
     }
-    if (!cleanEmail.includes('@')) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
       showToast('Informe um e-mail válido.', 'error'); return;
     }
     if (password.length < 6) {
@@ -51,9 +49,7 @@ export default function Register({ navigation }: any) {
       showToast('Conta criada com sucesso! Faça login.', 'success');
       navigation.goBack();
     } catch (error: any) {
-      const errorData = error.response?.data?.errors || error.response?.data?.message;
-      const message = Array.isArray(errorData) ? errorData.join(', ') : errorData || 'Erro ao criar conta.';
-      showToast(message, 'error');
+      showToast(getApiErrorMessage(error, 'Erro ao criar conta.'), 'error');
     } finally {
       setSubmitting(false);
     }
@@ -95,6 +91,7 @@ export default function Register({ navigation }: any) {
             />
 
             <Text style={[styles.label, { color: colors.textSecondary }]}>Tipo de perfil</Text>
+            {/* SUBSTITUÍDO O MODAL VELHO PELO NOSSO CUSTOM SELECT PADRONIZADO */}
             <View style={{ marginBottom: SPACING.md }}>
               <CustomSelect
                 options={roles}

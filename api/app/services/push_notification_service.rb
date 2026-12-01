@@ -1,7 +1,9 @@
-# api/app/services/push_notification_service.rb
+require 'net/http'
+require 'uri'
+
 class PushNotificationService
   def self.send_notification(user, title, body, data = {})
-    return if user.push_token.blank?
+    return if user.nil? || user.push_token.blank?
 
     # Payload exigido pela API do Expo
     message = {
