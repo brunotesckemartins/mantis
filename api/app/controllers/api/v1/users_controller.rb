@@ -63,7 +63,7 @@ module Api
       end
 
       def update_sector
-        if params[:sector_id].present? && !Sector.exists?(params[:sector_id])
+        if params[:sector_id].present? && !Sector.exists?(id: params[:sector_id])
           return render json: { error: 'Setor não encontrado.' }, status: :unprocessable_entity
         end
 
