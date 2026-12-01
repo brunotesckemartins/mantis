@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="https://img.magnific.com/premium-vector/praying-mantis-engraving-sketch-drawing-isolated-white-background-colored-vector-illustration_919663-563.jpg?semt=ais_hybrid&w=740&q=80" alt="Mantis Mascote" width="130" />
+  <img src="https://w7.pngwing.com/pngs/242/699/png-transparent-sketch-style-graphic-of-praying-mantis.png" alt="Mantis Mascote" width="130" />
 
   <h1>MANTIS — Campus Systems</h1>
 
