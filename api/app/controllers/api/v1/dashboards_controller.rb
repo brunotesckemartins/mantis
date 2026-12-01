@@ -11,7 +11,7 @@ module Api
           resolvidos = Ticket.where(status: 'resolvido').count
 
           # Calcula o Tempo Médio de Atendimento em horas
-          avg_time = Ticket.where.not(resolved_at: nil).average("EXTRACT(EPOCH FROM (resolved_at - created_at)) / 3600")
+          avg_time = Ticket.where(status: 'resolvido').where.not(resolved_at: nil).average("EXTRACT(EPOCH FROM (resolved_at - created_at)) / 3600")
           
           ranking = User.where(role: 'technician').map do |tech|
             { name: tech.name, resolved_count: tech.assigned_tickets.where(status: 'resolvido').count }
@@ -22,11 +22,11 @@ module Api
             abertos: abertos,
             em_atendimento: em_atendimento,
             resolvidos: resolvidos,
-            tempo_medio_horas: avg_time ? avg_time.round(1) : 0,
+            tempo_medio_horas: avg_time ? avg_time.to_f.round(1) : 0,
             ranking: ranking
           }
         else
-          render json: { error: 'Acesso negado.' }, status: :unauthorized
+          render json: { error: 'Acesso negado.' }, status: :forbidden
         end
       end
     end
