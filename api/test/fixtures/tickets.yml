@@ -1,19 +1,21 @@
 # Read about fixtures at https://api.rubyonrails.org/classes/ActiveRecord/FixtureSet.html
 
 one:
-  title: MyString
-  description: MyText
-  status: MyString
-  priority: MyString
+  title: Computador nao liga
+  description: PC da sala 201 nao da video
+  status: aberto
+  priority: alta
   requester: one
-  technician: one
+  technician: two
   category: one
+  code: MANTIS-2026-0001
 
 two:
-  title: MyString
-  description: MyText
-  status: MyString
-  priority: MyString
-  requester: two
+  title: Sem internet no bloco C
+  description: Wifi caiu no 3 andar
+  status: em_atendimento
+  priority: media
+  requester: one
   technician: two
   category: two
+  code: MANTIS-2026-0002

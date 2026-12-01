@@ -6,12 +6,13 @@ module Api
       ALLOWED_ROLES = %w[requester technician].freeze
 
       def create
-        role = sign_up_params[:role]
+        role = params.dig(:user, :role)
         if role.present? && !ALLOWED_ROLES.include?(role)
           return render json: { errors: ['Tipo de perfil inválido.'] }, status: :unprocessable_entity
         end
 
         build_resource(sign_up_params)
+        resource.role = role if role.present?
         resource.save
 
         if resource.persisted?
@@ -32,7 +33,7 @@ module Api
       private
 
       def sign_up_params
-        params.require(:user).permit(:name, :email, :password, :password_confirmation, :role)
+        params.require(:user).permit(:name, :email, :password, :password_confirmation)
       end
     end
   end
