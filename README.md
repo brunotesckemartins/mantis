@@ -1,83 +1,74 @@
-# MANTIS — Campus Systems
+<div align="center">
+  <!-- Salve a imagem do mascote louva-a-deus em docs/mascot.png ou ajuste o caminho abaixo -->
+  <img src="docs/mascot.png" alt="Mantis Mascote" width="130" />
 
-![Status](https://img.shields.io/badge/status-em_desenvolvimento-blue)
-![Licença](https://img.shields.io/badge/license-MIT-green)
-![Ruby](https://img.shields.io/badge/Ruby-3.x-red?logo=ruby)
-![Rails](https://img.shields.io/badge/Rails-8.x-CC0000?logo=ruby-on-rails&logoColor=white)
-![React Native](https://img.shields.io/badge/React_Native-Expo-61DAFB?logo=react&logoColor=black)
-![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3178C6?logo=typescript&logoColor=white)
-![PostgreSQL](https://img.shields.io/badge/PostgreSQL-15+-336791?logo=postgresql&logoColor=white)
+  <h1>MANTIS — Campus Systems</h1>
 
-O Mantis é um sistema mobile de abertura e acompanhamento de chamados de TI (Helpdesk), desenvolvido para otimizar o suporte técnico em ambientes universitários.
+  <p>
+    <img src="https://img.shields.io/badge/status-pronto-brightgreen" alt="Status: Pronto" />
+    <img src="https://img.shields.io/badge/license-MIT-green" alt="Licença: MIT" />
+  </p>
 
-O projeto resolve a limitação de sistemas legados baseados em desktop, oferecendo uma experiência mobile-first que permite a técnicos atuarem em campo e solicitantes abrirem chamados de qualquer local.
+  <p>
+    Sistema mobile-first de abertura, triagem e acompanhamento de chamados de TI (Helpdesk), projetado para otimizar o suporte técnico em ambientes universitários.
+  </p>
+</div>
+
+---
+
+## Visão Geral
+
+O **Mantis** resolve as limitações de sistemas legados baseados exclusivamente em desktop, conectando solicitantes, técnicos de campo e gestores em uma interface responsiva com estética *Liquid Glass* e suporte nativo a temas claro e escuro.
 
 ## Stack Tecnológica
 
-**Backend (API):**
-- Ruby on Rails 8.x (Modo API)
-- PostgreSQL (Banco de Dados)
-- Devise-JWT (Autenticação via Token)
-- Active Storage (Armazenamento de Imagens)
-- Action Mailer (Notificações por E-mail)
+### Backend (API)
+- **Ruby on Rails 8** (Modo API)
+- **PostgreSQL** (Banco de dados relacional)
+- **Devise + JWT** (Autenticação via token com estratégia de revogação)
+- **Active Storage** (Upload e armazenamento de múltiplas evidências fotográficas e avatares)
+- **Action Mailer** (Notificações automáticas via SMTP com resumo completo de resolução)
 
-**Frontend (Mobile):**
-- React Native com Expo
-- TypeScript
-- React Navigation (Bottom Tabs e Stack)
-- Expo Blur (Efeito "Liquid Glass")
+### Frontend (Mobile)
+- **React Native com Expo**
+- **TypeScript**
+- **React Navigation** (Navegação híbrida entre Bottom Tabs e Stack)
+- **Expo Blur & Vector Icons** (Interface translúcida e componentizada)
 
 ## Funcionalidades Principais
 
-O sistema é dividido em três perfis de acesso, cada um com permissões específicas:
+O sistema possui controle de acesso baseado em três perfis distintos:
 
-**Solicitante (Aluno/Professor)**
-- Abertura de chamados com categoria, prioridade e anexo de múltiplas fotos.
-- Acompanhamento do status em tempo real e histórico de conversas.
-- Notificações via Push e E-mail a cada atualização no chamado.
-- Possibilidade de reabrir um chamado caso o problema persista.
+### Solicitante (Aluno / Professor / Servidor)
+- Abertura de chamados com título, localização, categoria, prioridade e anexo de múltiplas fotos.
+- Acompanhamento de status em tempo real e linha do tempo de eventos.
+- Consulta de base de conhecimento (FAQ) e setores/blocos do campus antes da abertura de chamados.
+- Notificações via Push e E-mail detalhado contendo descrição do problema e solução aplicada ao concluir o atendimento.
+- Reabertura de chamados caso o problema persista.
 
-**Técnico**
-- Visualização da fila de chamados abertos e dos atribuídos a ele.
-- Assunção de chamados e alteração de status (Aberto → Em Atendimento → Resolvido).
-- Registro de solução aplicada diretamente pelo celular.
+### Técnico
+- Visualização segmentada entre fila geral de chamados abertos e atendimentos próprios.
+- Assunção (`assume`) e devolução (`unassume`) de chamados para a fila.
+- Atualização de status (`Aberto` → `Em Atendimento` → `Resolvido`) com registro técnico da solução.
+- Gerenciamento completo (CRUD) de **Setores/Blocos** e **Dúvidas Frequentes (FAQ)**.
 
-**Gestor**
-- Dashboard com métricas em tempo real (Total, Abertos, Resolvidos).
-- Cálculo de Tempo Médio de Atendimento (TMA) e Ranking de Técnicos.
-- Atribuição de chamados a técnicos específicos e gestão de categorias/setores.
+### Gestor
+- Dashboard gerencial com indicadores em tempo real (Total, Abertos, Em Atendimento e Resolvidos).
+- Cálculo de Tempo Médio de Atendimento (TMA) e ranking de produtividade dos técnicos.
+- Atribuição e reatribuição direta de chamados aos técnicos disponíveis.
+- Gerenciamento completo de categorias, setores e base de conhecimento.
 
-## Regras de Negócio Implementadas (Backend)
+## Regras de Negócio e Segurança
 
-- **Segurança:** Autenticação baseada em token JWT com revogação. Rotas privadas exigem autenticação.
-- **Código Único:** Cada chamado recebe um código amigável gerado automaticamente (ex: `MANTIS-2026-A1B2`).
-- **Auditoria:** O histórico do chamado registra automaticamente mudanças de status, atribuições e resoluções.
-- **Restrição de Acesso:** Um solicitante só vê seus próprios chamados; um técnico vê apenas os abertos e os seus; o gestor vê todos.
+- **Autenticação Stateless:** Tokens JWT com revogação via JTI; todas as rotas operacionais exigem autenticação válida.
+- **Blindagem de Cadastro:** Novos registros via endpoint público recebem automaticamente o perfil `requester`, impedindo escalonamento indevido de privilégios.
+- **Protocolo Único:** Geração automática de identificador amigável no ato da criação (ex.: `MANTIS-2026-0897`).
+- **Trilha de Auditoria:** Toda abertura, atribuição, comentário, mudança de status ou reabertura gera um registro cronológico vinculado ao autor.
+- **Isolamento de Visibilidade:** Solicitantes visualizam apenas seus próprios chamados; técnicos visualizam a fila aberta e seus atendimentos; gestores possuem visão global.
 
-## Como Rodar o Projeto
+## Estrutura do Projeto
 
-### Pré-requisitos
-- Ruby 3.x e Rails 8.x
-- Node.js 20.x
-- PostgreSQL 15+
-
-### 1. Configurando o Backend (API)
-
-```bash
-# Entre na pasta da API
-cd api
-
-# Instale as dependências
-bundle install
-
-# Configure as variáveis de ambiente para o envio de e-mail
-# (Copie o arquivo .env.example e preencha com suas credenciais de Gmail - Senha de App)
-cp .env.example .env
-
-# Crie o banco de dados, rode as migrações e popule com dados de teste
-rails db:create
-rails db:migrate
-rails db:seed
-
-# Inicie o servidor
-rails s -b 0.0.0.0
+```text
+mantis/
+├── api/        # API REST em Ruby on Rails 8
+└── mobile/     # Aplicativo mobile em React Native / Expo
