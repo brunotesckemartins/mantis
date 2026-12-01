@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="https://w7.pngwing.com/pngs/242/699/png-transparent-sketch-style-graphic-of-praying-mantis.png" alt="Mantis Mascote" width="130" />
+  <img src="https://w7.pngwing.com/pngs/496/880/png-transparent-insect-mantis-drawing-mantis-s-cartoon-mantis-scalable-vector-graphics.png" alt="Mantis Mascote" width="130" />
 
   <h1>MANTIS — Campus Systems</h1>
 
