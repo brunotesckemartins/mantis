@@ -71,6 +71,7 @@ O sistema possui controle de acesso baseado em três perfis distintos:
 mantis/
 ├── api/        # API REST em Ruby on Rails 8
 └── mobile/     # Aplicativo mobile em React Native / Expo
+```
 
 ## Como Rodar o Projeto
 
@@ -100,6 +101,7 @@ bin/rails db:seed
 
 # Inicie o servidor acessível na rede local
 bin/rails server -b 0.0.0.0
+```
 
 ### 2. Configurando o Frontend (Mobile)
 
