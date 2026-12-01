@@ -1,0 +1,31 @@
+MANTIS - <%= @is_resolved ? "CHAMADO RESOLVIDO" : "ATUALIZAÇÃO DE CHAMADO" %> (<%= @ticket.code %>)
+============================================================
+
+Olá, <%= @ticket.requester.name %>!
+
+<% if @is_resolved %>
+Seu chamado foi marcado como RESOLVIDO<%= @ticket.technician ? " pelo técnico #{@ticket.technician.name}" : "" %>.
+<% else %>
+O status do seu chamado foi alterado de <%= @old_status_label %> para <%= @new_status_label %>.
+<% end %>
+
+DETALHES DO CHAMADO:
+- Protocolo: <%= @ticket.code %>
+- Título: <%= @ticket.title %>
+- Status: <%= @new_status_label %>
+<% if @ticket.category.present? %>- Categoria: <%= @ticket.category.name %>
+<% end %><% if @ticket.respond_to?(:location) && @ticket.location.present? %>- Localização: <%= @ticket.location %>
+<% end %>- Prioridade: <%= @priority_label %>
+<% if @ticket.technician.present? %>- Técnico responsável: <%= @ticket.technician.name %>
+<% end %>- Aberto em: <%= @ticket.created_at.in_time_zone('America/Sao_Paulo').strftime('%d/%m/%Y às %H:%M') %>
+<% if @ticket.resolved_at.present? %>- Resolvido em: <%= @ticket.resolved_at.in_time_zone('America/Sao_Paulo').strftime('%d/%m/%Y às %H:%M') %>
+<% end %>
+
+DESCRIÇÃO DO PROBLEMA:
+<%= @ticket.description %>
+
+<% if @ticket.solution.present? %>SOLUÇÃO APLICADA:
+<%= @ticket.solution %>
+<% end %>
+------------------------------------------------------------
+Caso o problema persista, você pode reabrir este chamado diretamente pelo aplicativo Mantis.

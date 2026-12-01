@@ -8,7 +8,7 @@ import { Feather } from '@expo/vector-icons';
 
 import { AuthProvider, AuthContext } from './src/contexts/AuthContext';
 import { ThemeProvider, ThemeContext } from './src/contexts/ThemeContext';
-import { ToastProvider } from './src/contexts/ToastContext'; // <-- Importe o Toast
+import { ToastProvider } from './src/contexts/ToastContext';
 import { getNavigationTheme } from './src/theme';
 
 import CustomTabBar from './src/components/CustomTabBar';
@@ -94,7 +94,7 @@ function AppRoutes() {
 export default function App() {
   return (
     <ThemeProvider>
-      <ToastProvider> {/* <-- Adicionado aqui */}
+      <ToastProvider>
         <AuthProvider>
           <AppRoutes />
         </AuthProvider>

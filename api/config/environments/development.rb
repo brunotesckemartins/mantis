@@ -38,4 +38,6 @@ Rails.application.configure do
   config.action_dispatch.verbose_redirect_logs = true
   config.action_view.annotate_rendered_view_with_filenames = true
   config.action_controller.raise_on_missing_callback_actions = true
+    # permite o acesso via ngrok
+  config.hosts << "pentagon-whacking-tubular.ngrok-free.dev"
 end
