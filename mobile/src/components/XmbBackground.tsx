@@ -23,23 +23,31 @@ export default function XmbBackground({
   const anim2 = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
-    Animated.loop(
+    const loop1 = Animated.loop(
       Animated.timing(anim1, {
         toValue: 1,
         duration: 15000,
         easing: Easing.linear,
         useNativeDriver: true,
       }),
-    ).start();
+    );
 
-    Animated.loop(
+    const loop2 = Animated.loop(
       Animated.timing(anim2, {
         toValue: 1,
         duration: 20000,
         easing: Easing.linear,
         useNativeDriver: true,
       }),
-    ).start();
+    );
+
+    loop1.start();
+    loop2.start();
+
+    return () => {
+      loop1.stop();
+      loop2.stop();
+    };
   }, []);
 
   const wave1Translate = anim1.interpolate({

@@ -21,8 +21,20 @@ export const ToastProvider = ({ children }: { children: React.ReactNode }) => {
   
   const translateY = useRef(new Animated.Value(-100)).current;
   const opacity = useRef(new Animated.Value(0)).current;
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+    };
+  }, []);
 
   const showToast = (msg: string, toastType: ToastType = 'info') => {
+    if (timerRef.current) {
+      clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+
     setMessage(msg);
     setType(toastType);
     setVisible(true);
@@ -32,11 +44,12 @@ export const ToastProvider = ({ children }: { children: React.ReactNode }) => {
       Animated.timing(opacity, { toValue: 1, duration: 300, useNativeDriver: true })
     ]).start();
 
-    setTimeout(() => {
+    timerRef.current = setTimeout(() => {
       Animated.parallel([
         Animated.timing(translateY, { toValue: -100, duration: 300, useNativeDriver: true }),
         Animated.timing(opacity, { toValue: 0, duration: 300, useNativeDriver: true })
       ]).start(() => setVisible(false));
+      timerRef.current = null;
     }, 3000);
   };
 
@@ -93,6 +106,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
   },
   text: {
+    flex: 1,
     fontSize: 15,
     fontWeight: '600',
     marginLeft: 10,

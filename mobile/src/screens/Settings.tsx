@@ -5,8 +5,9 @@ import {
   Text,
   StyleSheet,
   TouchableOpacity,
-  SafeAreaView,
+  ScrollView,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
 
 import { AuthContext } from '../contexts/AuthContext';
@@ -24,7 +25,8 @@ export default function Settings() {
 
   return (
     <XmbBackground>
-      <SafeAreaView style={styles.container}>
+      <SafeAreaView style={styles.safeArea} edges={['left', 'right']}>
+        <ScrollView contentContainerStyle={styles.container} showsVerticalScrollIndicator={false}>
         <View style={styles.header}>
           <Text style={[styles.title, { color: colors.textPrimary }]}>
             Configurações
@@ -134,15 +136,21 @@ export default function Settings() {
             CAMPUS SYSTEMS
           </Text>
         </View>
+        </ScrollView>
       </SafeAreaView>
     </XmbBackground>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  safeArea: {
     flex: 1,
+  },
+
+  container: {
+    flexGrow: 1,
     padding: SPACING.lg,
+    paddingBottom: 110,
   },
 
   header: {

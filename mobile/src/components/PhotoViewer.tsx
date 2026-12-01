@@ -1,5 +1,5 @@
 // mobile/src/components/PhotoViewer.tsx
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { View, Text, Image, FlatList, Modal, TouchableOpacity, StyleSheet, useWindowDimensions } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 
@@ -13,24 +13,42 @@ interface PhotoViewerProps {
 // Visualizador em tela cheia: desliza para os lados para trocar de foto.
 export default function PhotoViewer({ uris, initialIndex, visible, onClose }: PhotoViewerProps) {
   const { width, height } = useWindowDimensions();
-  const [index, setIndex] = useState(initialIndex);
+  const safeInitial = Math.min(Math.max(initialIndex, 0), Math.max(uris.length - 1, 0));
+  const [index, setIndex] = useState(safeInitial);
+  const listRef = useRef<FlatList<string>>(null);
 
   useEffect(() => {
-    if (visible) setIndex(initialIndex);
-  }, [visible, initialIndex]);
+    if (visible && uris.length > 0) {
+      setIndex(safeInitial);
+      setTimeout(() => {
+        listRef.current?.scrollToIndex({ index: safeInitial, animated: false });
+      }, 0);
+    }
+  }, [visible, safeInitial, uris.length]);
+
+  if (!visible || uris.length === 0) return null;
+
+  const updateIndexFromOffset = (offsetX: number) => {
+    if (width <= 0) return;
+    const next = Math.round(offsetX / width);
+    if (next >= 0 && next < uris.length) setIndex(next);
+  };
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <View style={styles.background}>
         <FlatList
+          ref={listRef}
           data={uris}
-          keyExtractor={(uri) => uri}
+          keyExtractor={(uri, i) => `${uri}-${i}`}
           horizontal
           pagingEnabled
           showsHorizontalScrollIndicator={false}
-          initialScrollIndex={Math.min(initialIndex, Math.max(uris.length - 1, 0))}
+          initialScrollIndex={safeInitial}
           getItemLayout={(_, i) => ({ length: width, offset: width * i, index: i })}
-          onMomentumScrollEnd={(e) => setIndex(Math.round(e.nativeEvent.contentOffset.x / width))}
+          onScroll={(e) => updateIndexFromOffset(e.nativeEvent.contentOffset.x)}
+          scrollEventThrottle={16}
+          onMomentumScrollEnd={(e) => updateIndexFromOffset(e.nativeEvent.contentOffset.x)}
           renderItem={({ item }) => (
             <View style={{ width, height, justifyContent: 'center' }}>
               <Image source={{ uri: item }} style={{ width, height: height * 0.8 }} resizeMode="contain" />
