@@ -108,6 +108,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_25_113452) do
     t.string "jti"
     t.string "identification"
     t.bigint "sector_id"
+    t.string "push_token"
     t.index ["email"], name: "index_users_on_email", unique: true
     t.index ["jti"], name: "index_users_on_jti"
     t.index ["reset_password_token"], name: "index_users_on_reset_password_token", unique: true

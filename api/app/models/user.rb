@@ -9,7 +9,7 @@ class User < ApplicationRecord
   
   has_one_attached :avatar
 
-  devise :database_authenticatable, :registerable,
+  devise :database_authenticatable, :registerable, :validatable,
          :jwt_authenticatable, jwt_revocation_strategy: self
 
   enum :role, { requester: "requester", technician: "technician", manager: "manager" }

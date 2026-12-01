@@ -9,7 +9,7 @@ Rails.application.routes.draw do
 
   namespace :api do
     namespace :v1 do
-      resources :tickets, only: [:index, :create] do
+      resources :tickets, only: [:index, :show, :create] do
         member do
           patch :assume
           patch :unassume
@@ -21,8 +21,8 @@ Rails.application.routes.draw do
       end
       
       resources :categories, only: [:index, :create, :update]
-      resources :sectors, only: [:index, :create]
-      resources :faqs, only: [:index, :create]
+      resources :sectors, only: [:index]
+      resources :faqs, only: [:index]
       
       get 'users/technicians', to: 'users#technicians'
       get 'profile', to: 'users#profile'

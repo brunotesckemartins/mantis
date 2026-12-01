@@ -1,4 +1,3 @@
-// mobile/src/contexts/ThemeContext.tsx
 import React, { createContext, useState, ReactNode } from 'react';
 import { DARK_COLORS, LIGHT_COLORS } from '../theme';
 
@@ -11,7 +10,8 @@ interface ThemeContextData {
 export const ThemeContext = createContext<ThemeContextData>({} as ThemeContextData);
 
 export const ThemeProvider = ({ children }: { children: ReactNode }) => {
-  const [isDark, setIsDark] = useState(true);
+  // MUDANÇA AQUI: Inicia como false (Tema Claro)
+  const [isDark, setIsDark] = useState(false);
 
   const toggleTheme = () => setIsDark(!isDark);
   const colors = isDark ? DARK_COLORS : LIGHT_COLORS;
