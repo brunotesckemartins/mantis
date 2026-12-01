@@ -27,6 +27,10 @@ module Api
       end
 
       def update_avatar
+        if params[:avatar].blank?
+          return render json: { error: 'Envie uma imagem para atualizar o avatar.' }, status: :unprocessable_entity
+        end
+
         if current_user.avatar.attach(params[:avatar])
           render json: { message: 'Avatar atualizado com sucesso!' }, status: :ok
         else
@@ -35,14 +39,18 @@ module Api
       end
 
       def update_password
+        if params[:new_password].blank?
+          return render json: { error: 'Informe a nova senha.' }, status: :unprocessable_entity
+        end
+
         if current_user.valid_password?(params[:current_password])
           if current_user.update(password: params[:new_password])
             render json: { message: 'Senha atualizada com sucesso!' }, status: :ok
           else
-            render json: { error: current_user.errors.full_messages }, status: :unprocessable_entity
+            render json: { errors: current_user.errors.full_messages }, status: :unprocessable_entity
           end
         else
-          render json: { error: 'Senha atual incorreta.' }, status: :unauthorized
+          render json: { error: 'Senha atual incorreta.' }, status: :unprocessable_entity
         end
       end
 
@@ -55,6 +63,10 @@ module Api
       end
 
       def update_sector
+        if params[:sector_id].present? && !Sector.exists?(params[:sector_id])
+          return render json: { error: 'Setor não encontrado.' }, status: :unprocessable_entity
+        end
+
         if current_user.update(sector_id: params[:sector_id])
           render json: { message: 'Setor atualizado!' }, status: :ok
         else
