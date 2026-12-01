@@ -7,8 +7,8 @@ import {
   Modal,
   StyleSheet,
   FlatList,
-  SafeAreaView,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { BlurView } from 'expo-blur';
 import { Feather } from '@expo/vector-icons';
 
@@ -95,9 +95,12 @@ export default function CustomSelect({
             <BlurView
               intensity={isDark ? 50 : 80}
               tint={isDark ? 'dark' : 'light'}
-              style={styles.blurView}
+              style={[
+                styles.blurView,
+                { backgroundColor: isDark ? 'rgba(26, 31, 38, 0.94)' : 'rgba(255, 255, 255, 0.94)' },
+              ]}
             >
-              <SafeAreaView style={styles.safeArea}>
+              <SafeAreaView style={styles.safeArea} edges={['bottom']}>
                 <View style={styles.dragHandleContainer}>
                   <View
                     style={[
@@ -120,6 +123,11 @@ export default function CustomSelect({
                   data={options}
                   keyExtractor={item => item.value}
                   contentContainerStyle={styles.listContent}
+                  ListEmptyComponent={
+                    <Text style={{ color: colors.textMuted, textAlign: 'center', padding: SPACING.lg }}>
+                      Nenhuma opção disponível.
+                    </Text>
+                  }
                   renderItem={({ item }) => {
                     const isSelected = item.value === selectedValue;
 

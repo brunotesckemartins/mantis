@@ -1,6 +1,7 @@
 // mobile/src/screens/Home.tsx
 import React, { useState, useContext, useCallback } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, SafeAreaView, ActivityIndicator, RefreshControl } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, RefreshControl } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
 import { BlurView } from 'expo-blur';
@@ -16,16 +17,19 @@ export default function Home({ navigation }: any) {
   const [tickets, setTickets] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState(false);
   const { user } = useContext(AuthContext);
   const { isDark, colors } = useContext(ThemeContext);
 
   // carrega chamados e atualiza sempre que voltar pra home
   const loadTickets = async () => {
     try {
+      setError(false);
       const res = await api.get('/api/v1/tickets');
       setTickets(res.data);
     } catch (err) {
       console.error(err);
+      setError(true);
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -99,6 +103,16 @@ export default function Home({ navigation }: any) {
 
           {loading ? (
              <ActivityIndicator size="large" color={colors.accentSilver} style={{ marginTop: 50 }} />
+          ) : error ? (
+            <View style={{ alignItems: 'center', marginTop: 30, padding: 16 }}>
+              <Text style={{ color: colors.statusDanger, marginBottom: 12 }}>Erro ao carregar chamados.</Text>
+              <TouchableOpacity
+                onPress={() => { setLoading(true); loadTickets(); }}
+                style={{ paddingVertical: 10, paddingHorizontal: 18, borderRadius: 10, borderWidth: 1, borderColor: colors.border }}
+              >
+                <Text style={{ color: colors.accentSilver, fontWeight: 'bold' }}>Tentar novamente</Text>
+              </TouchableOpacity>
+            </View>
           ) : (
             <>
               {user?.role === 'technician' && (
