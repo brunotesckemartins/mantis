@@ -1,6 +1,7 @@
 // mobile/src/screens/Dashboard.tsx
-import React, { useState, useEffect, useContext } from 'react';
+import React, { useState, useCallback, useContext } from 'react';
 import { View, Text, StyleSheet, ScrollView, ActivityIndicator, TouchableOpacity, RefreshControl } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
 import { BlurView } from 'expo-blur';
 import api from '../api/client';
 import { ThemeContext } from '../contexts/ThemeContext';
@@ -12,7 +13,9 @@ const PRIORITIES = ['critica', 'alta', 'media', 'baixa'];
 
 // horas desde a abertura, em texto curto (ex.: "3h", "2d")
 function ageLabel(iso: string) {
-  const hours = Math.max(0, (Date.now() - new Date(iso).getTime()) / 36e5);
+  const time = new Date(iso).getTime();
+  if (isNaN(time)) return '-';
+  const hours = Math.max(0, (Date.now() - time) / 36e5);
   if (hours < 24) return `${Math.floor(hours)}h`;
   return `${Math.floor(hours / 24)}d`;
 }
@@ -20,13 +23,14 @@ function ageLabel(iso: string) {
 export default function Dashboard({ navigation }: any) {
   const [data, setData] = useState<any>(null);
   const [tickets, setTickets] = useState<any[]>([]);
+  const [ticketsError, setTicketsError] = useState(false);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState(false);
   const { colors, isDark } = useContext(ThemeContext);
 
   // busca metricas do painel e evita tela travada se der erro na api
-  async function loadDashboard() {
+  const loadDashboard = useCallback(async () => {
     try {
       setError(false);
       // métricas consolidadas vêm do backend; a lista serve para os recortes extras
@@ -35,7 +39,12 @@ export default function Dashboard({ navigation }: any) {
         api.get('/api/v1/tickets').catch(() => null),
       ]);
       setData(response.data);
-      if (ticketsRes) setTickets(ticketsRes.data);
+      if (ticketsRes) {
+        setTickets(ticketsRes.data);
+        setTicketsError(false);
+      } else {
+        setTicketsError(true);
+      }
     } catch (err) {
       console.error('Erro ao buscar dashboard:', err);
       setError(true);
@@ -43,11 +52,13 @@ export default function Dashboard({ navigation }: any) {
       setLoading(false);
       setRefreshing(false);
     }
-  }
-
-  useEffect(() => {
-    loadDashboard();
   }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      loadDashboard();
+    }, [loadDashboard]),
+  );
 
   if (loading) {
     return (
@@ -153,6 +164,16 @@ export default function Dashboard({ navigation }: any) {
             <Text style={{ color: colors.textMuted, fontSize: 12, marginTop: 6 }}>{data.resolvidos} de {data.total} chamados resolvidos</Text>
           </>
         ))}
+
+        {ticketsError && (
+          <View style={[styles.rankingWrapper, { borderColor: colors.statusDanger, marginBottom: SPACING.md }]}>
+            <View style={[styles.rankingBox, { backgroundColor: colors.glassTint }]}>
+              <Text style={{ color: colors.statusDanger, fontSize: 13 }}>
+                Não foi possível carregar os gráficos detalhados de chamados.
+              </Text>
+            </View>
+          </View>
+        )}
 
         {tickets.length > 0 && renderSection('Pendentes por Prioridade', (
           pending.length > 0
