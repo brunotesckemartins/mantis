@@ -6,6 +6,7 @@ import api from '../api/client';
 import XmbBackground from '../components/XmbBackground';
 import CustomSelect from '../components/CustomSelect';
 import { SPACING } from '../theme';
+import { getApiErrorMessage } from '../utils/apiError';
 
 export default function Register({ navigation }: any) {
   const { colors } = useContext(ThemeContext);
@@ -29,7 +30,7 @@ export default function Register({ navigation }: any) {
     if (!cleanName || !cleanEmail || !password) {
       showToast('Preencha todos os campos.', 'error'); return;
     }
-    if (!cleanEmail.includes('@')) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
       showToast('Informe um e-mail válido.', 'error'); return;
     }
     if (password.length < 6) {
@@ -48,9 +49,7 @@ export default function Register({ navigation }: any) {
       showToast('Conta criada com sucesso! Faça login.', 'success');
       navigation.goBack();
     } catch (error: any) {
-      const errorData = error.response?.data?.errors || error.response?.data?.message;
-      const message = Array.isArray(errorData) ? errorData.join(', ') : errorData || 'Erro ao criar conta.';
-      showToast(message, 'error');
+      showToast(getApiErrorMessage(error, 'Erro ao criar conta.'), 'error');
     } finally {
       setSubmitting(false);
     }

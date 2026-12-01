@@ -1,14 +1,17 @@
 // mobile/src/screens/ManageCategories.tsx
 import React, { useState, useEffect, useContext } from 'react';
-import { View, Text, TextInput, TouchableOpacity, FlatList, StyleSheet } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, FlatList, StyleSheet, ActivityIndicator } from 'react-native';
 import api from '../api/client';
 import { ThemeContext } from '../contexts/ThemeContext';
 import { useToast } from '../contexts/ToastContext';
 import XmbBackground from '../components/XmbBackground';
+import { getApiErrorMessage } from '../utils/apiError';
 
 export default function ManageCategories() {
   const [categories, setCategories] = useState([]);
   const [newCategory, setNewCategory] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
   const { colors } = useContext(ThemeContext);
   const { showToast } = useToast();
 
@@ -18,28 +21,42 @@ export default function ManageCategories() {
       setCategories(response.data);
     } catch (error) {
       console.error(error);
-      showToast('Erro ao carregar categorias.', 'error');
+      showToast(getApiErrorMessage(error, 'Erro ao carregar categorias.'), 'error');
+    } finally {
+      setLoading(false);
     }
   }
 
   useEffect(() => { loadCategories(); }, []);
 
   async function handleCreate() {
+    if (submitting) return;
     // evita criar categoria vazia ou so com espacos
     if (!newCategory.trim()) return showToast('Digite o nome da categoria.', 'error');
+    setSubmitting(true);
     try {
       await api.post('/api/v1/categories', { category: { name: newCategory.trim(), active: true } });
       setNewCategory('');
-      loadCategories();
+      await loadCategories();
       showToast('Categoria criada!', 'success');
-    } catch (error) { showToast('Não foi possível criar a categoria.', 'error'); }
+    } catch (error) {
+      showToast(getApiErrorMessage(error, 'Não foi possível criar a categoria.'), 'error');
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   async function toggleActive(id: number, currentStatus: boolean) {
+    if (submitting) return;
+    setSubmitting(true);
     try {
       await api.patch(`/api/v1/categories/${id}`, { category: { active: !currentStatus } });
-      loadCategories();
-    } catch (error) { showToast('Não foi possível alterar o status.', 'error'); }
+      await loadCategories();
+    } catch (error) {
+      showToast(getApiErrorMessage(error, 'Não foi possível alterar o status.'), 'error');
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -54,12 +71,19 @@ export default function ManageCategories() {
             value={newCategory}
             onChangeText={setNewCategory}
           />
-          <TouchableOpacity style={[styles.button, { backgroundColor: colors.accentSilver }]} onPress={handleCreate}>
+          <TouchableOpacity
+            style={[styles.button, { backgroundColor: colors.accentSilver, opacity: submitting ? 0.6 : 1 }]}
+            onPress={handleCreate}
+            disabled={submitting}
+          >
             <Text style={[styles.buttonText, { color: colors.background }]}>Adicionar Categoria</Text>
           </TouchableOpacity>
         </View>
 
         <Text style={[styles.label, { color: colors.textPrimary, marginTop: 20, marginBottom: 10 }]}>Categorias Cadastradas</Text>
+        {loading ? (
+          <ActivityIndicator size="large" color={colors.accentSilver} style={{ marginTop: 30 }} />
+        ) : (
         <FlatList
           data={categories}
           keyExtractor={(item: any) => String(item.id)}
@@ -69,7 +93,7 @@ export default function ManageCategories() {
               <Text style={[styles.categoryText, { color: item.active ? colors.textPrimary : colors.textMuted }]}>
                 {item.name} {!item.active && '(Inativa)'}
               </Text>
-              <TouchableOpacity onPress={() => toggleActive(item.id, item.active)}>
+              <TouchableOpacity onPress={() => toggleActive(item.id, item.active)} disabled={submitting}>
                 <Text style={{ color: item.active ? '#FF453A' : '#32D74B', fontWeight: 'bold' }}>
                   {item.active ? 'Desativar' : 'Ativar'}
                 </Text>
@@ -77,6 +101,7 @@ export default function ManageCategories() {
             </View>
           )}
         />
+        )}
       </View>
     </XmbBackground>
   );
