@@ -35,7 +35,10 @@ export default function NewTicket({ navigation }: any) {
 
   const loadCategories = useCallback(async () => {
     setLoadingCategories(true); setCategoriesError(false);
-    try { const res = await api.get('/api/v1/categories'); setCategories(res.data); } 
+    try {
+      const res = await api.get('/api/v1/categories');
+      setCategories((res.data || []).filter((c: Category) => c.active !== false));
+    }
     catch (error) { setCategoriesError(true); } 
     finally { setLoadingCategories(false); }
   }, []);
@@ -57,14 +60,19 @@ export default function NewTicket({ navigation }: any) {
 
   useEffect(() => {
     const unsubscribe = navigation.addListener('beforeRemove', (e: any) => {
-      if (!isDirty || submittedRef.current) return;
+      if (submittedRef.current) return;
+      if (sending) {
+        e.preventDefault();
+        return;
+      }
+      if (!isDirty) return;
       e.preventDefault();
       confirmAction({
         title: 'Descartar chamado?', message: 'O que você preencheu será perdido.', confirmText: 'Descartar', cancelText: 'Continuar editando', destructive: true,
       }).then((discard) => { if (discard) navigation.dispatch(e.data.action); });
     });
     return unsubscribe;
-  }, [navigation, isDirty]);
+  }, [navigation, isDirty, sending]);
 
   async function handleCreate() {
     if (sending) return;

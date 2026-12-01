@@ -92,6 +92,20 @@ export default function MyTickets({ navigation }: any) {
     setTechScope('todos');
   }
 
+  function handleSelectScope(scope: TechScope) {
+    setTechScope(scope);
+    if (scope === 'fila' && filterStatus && filterStatus !== 'aberto') {
+      setFilterStatus('');
+    }
+  }
+
+  function handleSelectStatus(status: '' | TicketStatus) {
+    setFilterStatus(status);
+    if (techScope === 'fila' && status && status !== 'aberto') {
+      setTechScope('todos');
+    }
+  }
+
   function renderItem({ item }: any) {
     // o solicitante já sabe quem abriu: mostra o técnico responsável
     const personLabel = isRequester
@@ -185,7 +199,7 @@ export default function MyTickets({ navigation }: any) {
                 <TouchableOpacity
                   key={scope.value}
                   style={[styles.segmentBtn, selected && { backgroundColor: colors.accentSilver }]}
-                  onPress={() => setTechScope(scope.value)}
+                  onPress={() => handleSelectScope(scope.value)}
                   accessibilityRole="button"
                   accessibilityState={{ selected }}
                 >
@@ -205,7 +219,7 @@ export default function MyTickets({ navigation }: any) {
               <TouchableOpacity
                 key={filter.value || 'todos'}
                 style={[styles.filterBtn, { backgroundColor: colors.surface, borderColor: colors.border }, selected && { backgroundColor: colors.accentSilver }]}
-                onPress={() => setFilterStatus(filter.value)}
+                onPress={() => handleSelectStatus(filter.value)}
                 accessibilityRole="button"
                 accessibilityState={{ selected }}
               >

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useContext, useCallback } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, ScrollView, TextInput, Image, RefreshControl } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, ScrollView, TextInput, Image, RefreshControl, KeyboardAvoidingView, Platform } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import api from '../api/client';
 import { AuthContext } from '../contexts/AuthContext';
@@ -14,7 +14,7 @@ import { formatDateTime, getPriorityColor, getPriorityLabel } from '../utils/tic
 import { confirmAction } from '../utils/confirm';
 import { getApiErrorMessage } from '../utils/apiError';
 
-export default function TicketDetails({ route }: any) {
+export default function TicketDetails({ route, navigation }: any) {
   const { ticket: initialTicket, userRole } = route.params;
   const { user } = useContext(AuthContext);
   const { colors, isDark } = useContext(ThemeContext);
@@ -29,18 +29,24 @@ export default function TicketDetails({ route }: any) {
   const [submitting, setSubmitting] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
 
-  const fetchTicket = useCallback(async () => {
+  const fetchTicket = useCallback(async (showErrorToast = false) => {
     try {
-      const response = await api.get('/api/v1/tickets');
-      const fresh = response.data.find((t: any) => t.id === initialTicket.id);
-      if (fresh) setTicket(fresh);
-    } catch (error) {}
-  }, [initialTicket.id]);
+      const response = await api.get(`/api/v1/tickets/${initialTicket.id}`);
+      if (response.data) setTicket(response.data);
+    } catch (error: any) {
+      if (error?.response?.status === 403 || error?.response?.status === 404) {
+        showToast('Este chamado não está mais disponível para você.', 'info');
+        navigation?.goBack();
+      } else if (showErrorToast) {
+        showToast(getApiErrorMessage(error, 'Erro ao atualizar chamado.'), 'error');
+      }
+    }
+  }, [initialTicket.id, navigation]);
 
-  useFocusEffect(useCallback(() => { fetchTicket(); }, [fetchTicket]));
+  useFocusEffect(useCallback(() => { fetchTicket(false); }, [fetchTicket]));
 
   async function onRefresh() {
-    setRefreshing(true); await fetchTicket(); setRefreshing(false);
+    setRefreshing(true); await fetchTicket(true); setRefreshing(false);
   }
 
   const photos: string[] = Array.isArray(ticket.photo_urls) ? ticket.photo_urls : (ticket.photo_url ? [ticket.photo_url] : []);
@@ -49,12 +55,18 @@ export default function TicketDetails({ route }: any) {
     if (userRole === 'manager') {
       api.get('/api/v1/users/technicians').then(res => {
           setTechnicians(res.data);
-          const current = initialTicket.technician?.id;
+          const current = ticket.technician?.id;
           if (current) setSelectedTech(String(current));
           else if (res.data.length > 0) setSelectedTech(String(res.data[0].id));
         }).catch(() => showToast('Erro ao carregar técnicos.', 'error'));
     }
   }, [userRole]);
+
+  useEffect(() => {
+    if (ticket.technician?.id) {
+      setSelectedTech(String(ticket.technician.id));
+    }
+  }, [ticket.technician?.id]);
 
   async function handleAssign() {
     if (!selectedTech || submitting) return;
@@ -134,7 +146,7 @@ export default function TicketDetails({ route }: any) {
     try {
       const response = await api.patch(`/api/v1/tickets/${ticket.id}/reopen`);
       setTicket(response.data); showToast('Chamado reaberto!', 'success');
-    } catch (error) { showToast('Não foi possível reabrir.', 'error'); } finally { setSubmitting(false); }
+    } catch (error) { showToast(getApiErrorMessage(error, 'Não foi possível reabrir.'), 'error'); } finally { setSubmitting(false); }
   }
 
   async function handleAddComment() {
@@ -145,7 +157,7 @@ export default function TicketDetails({ route }: any) {
       const updatedEvents = [...(ticket.ticket_events || []), { ...response.data, user }];
       setTicket({ ...ticket, ticket_events: updatedEvents });
       setNewComment('');
-    } catch (error) { showToast('Falha ao comentar.', 'error'); } finally { setSubmitting(false); }
+    } catch (error) { showToast(getApiErrorMessage(error, 'Falha ao comentar.'), 'error'); } finally { setSubmitting(false); }
   }
 
   const techOptions = technicians.map(t => ({ label: t.name, value: String(t.id) }));
@@ -155,6 +167,7 @@ export default function TicketDetails({ route }: any) {
 
   return (
     <XmbBackground>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView style={styles.container} keyboardShouldPersistTaps="handled" refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.accentSilver} />}>
         <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
           
@@ -272,11 +285,12 @@ export default function TicketDetails({ route }: any) {
             </View>
           ))}
           <TextInput style={[styles.input, { marginTop: 15, backgroundColor: colors.surfaceElevated, borderColor: colors.border, color: colors.textPrimary }]} placeholder="Escreva um comentário..." placeholderTextColor={colors.textMuted} value={newComment} onChangeText={setNewComment} />
-          <TouchableOpacity style={[styles.button, { backgroundColor: colors.accentSilver }]} onPress={handleAddComment}>
+          <TouchableOpacity style={[styles.button, { backgroundColor: colors.accentSilver }, busyStyle]} onPress={handleAddComment} disabled={submitting}>
             <Text style={[styles.buttonText, { color: colors.background }]}>Enviar Comentário</Text>
           </TouchableOpacity>
         </View>
       </ScrollView>
+      </KeyboardAvoidingView>
     </XmbBackground>
   );
 }
