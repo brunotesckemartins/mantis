@@ -3,7 +3,8 @@ import React, { createContext, useState, useEffect, ReactNode } from 'react';
 import { Platform } from 'react-native';
 import * as SecureStore from '../api/secureStore';
 import api from '../api/client';
-import { registerForPushNotificationsAsync } from '../utils/notifications'; // Import da notificação
+import { registerForPushNotificationsAsync } from '../utils/notifications';
+import { getApiErrorMessage } from '../utils/apiError';
 
 interface User {
   id: number;
@@ -34,12 +35,15 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         if (storedToken && storedUser) {
           setUser(JSON.parse(storedUser));
 
-          // Tenta registrar o push token se estiver no celular
+          // Tenta registrar o push token em segundo plano sem travar o app
           if (Platform.OS !== 'web') {
-            const pushToken = await registerForPushNotificationsAsync();
-            if (pushToken) {
-              api.patch('/api/v1/profile/push_token', { push_token: pushToken }).catch(console.error);
-            }
+            registerForPushNotificationsAsync()
+              .then((pushToken) => {
+                if (pushToken) {
+                  api.patch('/api/v1/profile/push_token', { push_token: pushToken }).catch(console.error);
+                }
+              })
+              .catch(() => {});
           }
         }
       } catch (error) {
@@ -65,20 +69,33 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         await SecureStore.setItemAsync('mantis_user', JSON.stringify(loggedUser));
         setUser(loggedUser);
 
-        // Tenta registrar o push token após o login
+        // Tenta registrar o push token em segundo plano após o login
         if (Platform.OS !== 'web') {
-          const pushToken = await registerForPushNotificationsAsync();
-          if (pushToken) {
-            api.patch('/api/v1/profile/push_token', { push_token: pushToken }, { headers: { Authorization: `Bearer ${token}` } }).catch(console.error);
-          }
+          registerForPushNotificationsAsync()
+            .then((pushToken) => {
+              if (pushToken) {
+                api
+                  .patch(
+                    '/api/v1/profile/push_token',
+                    { push_token: pushToken },
+                    { headers: { Authorization: `Bearer ${token}` } },
+                  )
+                  .catch(console.error);
+              }
+            })
+            .catch(() => {});
         }
       } else {
-        throw new Error("Token ou usuário não retornados pela API.");
+        throw new Error('Token ou usuário não retornados pela API.');
       }
     } catch (error: any) {
-      console.error("ERRO NO LOGIN:", error);
-      const msg = error.response?.data?.message || error.message || 'Erro desconhecido';
-      throw new Error(`Erro: ${msg}`);
+      console.error('ERRO NO LOGIN:', error);
+      const rawData = error.response?.data;
+      const msg =
+        typeof rawData === 'string' && rawData.trim()
+          ? rawData
+          : getApiErrorMessage(error, error.message || 'Erro ao fazer login.');
+      throw new Error(msg);
     }
   }
 
