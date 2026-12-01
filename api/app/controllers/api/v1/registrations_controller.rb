@@ -3,7 +3,14 @@ module Api
     class RegistrationsController < Devise::RegistrationsController
       respond_to :json
 
+      ALLOWED_ROLES = %w[requester technician].freeze
+
       def create
+        role = sign_up_params[:role]
+        if role.present? && !ALLOWED_ROLES.include?(role)
+          return render json: { errors: ['Tipo de perfil inválido.'] }, status: :unprocessable_entity
+        end
+
         build_resource(sign_up_params)
         resource.save
 
