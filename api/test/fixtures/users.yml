@@ -1,11 +1,13 @@
-# Read about fixtures at https://api.rubyonrails.org/classes/ActiveRecord/FixtureSet.html
+one:
+  name: Solicitante Teste
+  email: solicitante1@ufsc.br
+  encrypted_password: <%= Devise::Encryptor.digest(User, 'password123') %>
+  role: requester
+  jti: test-jti-1
 
-# This model initially had no columns defined. If you add columns to the
-# model remove the "{}" from the fixture names and add the columns immediately
-# below each fixture, per the syntax in the comments below
-#
-one: {}
-# column: value
-#
-two: {}
-# column: value
+two:
+  name: Tecnico Teste
+  email: tecnico1@ufsc.br
+  encrypted_password: <%= Devise::Encryptor.digest(User, 'password123') %>
+  role: technician
+  jti: test-jti-2
