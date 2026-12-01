@@ -1,6 +1,5 @@
 <div align="center">
-  <!-- Salve a imagem do mascote louva-a-deus em docs/mascot.png ou ajuste o caminho abaixo -->
-  <img src="docs/mascot.png" alt="Mantis Mascote" width="130" />
+  <img src="[docs/mascot.png](https://imgs.search.brave.com/-htwwsS-FiLG2cUPDzs-pOKOS0AGQHo7bsiYi4WoJQQ/rs:fit:860:0:0:0/g:ce/aHR0cHM6Ly9tZWRp/YS5pc3RvY2twaG90/by5jb20vaWQvNTIx/NDY5Njg0L3ZlY3Rv/ci9tYW50aXMtaGFu/ZC1kcmF3bi5qcGc_/cz02MTJ4NjEyJnc9/MCZrPTIwJmM9OVVR/M2luaGx2azVaNVNO/MVNGMXRLRXJkVnc2/T0x3WjQ1cUwtTlVk/TzZTRT0)" alt="Mantis Mascote" width="130" />
 
   <h1>MANTIS — Campus Systems</h1>
 
@@ -72,3 +71,50 @@ O sistema possui controle de acesso baseado em três perfis distintos:
 mantis/
 ├── api/        # API REST em Ruby on Rails 8
 └── mobile/     # Aplicativo mobile em React Native / Expo
+
+## Como Rodar o Projeto
+
+### Pré-requisitos
+- Ruby 3.x e Rails 8.x
+- Node.js 20.x+
+- PostgreSQL 15+
+- Expo Go (dispositivo físico) ou emulador Android/iOS
+
+### 1. Configurando o Backend (API)
+
+```bash
+# Acesse o diretório da API
+cd api
+
+# Instale as dependências
+bundle install
+
+# Configure as variáveis de ambiente (SMTP Gmail com Senha de App)
+cp .env.example .env
+set -a && source .env && set +a
+
+# Crie o banco de dados, execute as migrations e popule os dados iniciais
+bin/rails db:create
+bin/rails db:migrate
+bin/rails db:seed
+
+# Inicie o servidor acessível na rede local
+bin/rails server -b 0.0.0.0
+
+### 2. Configurando o Frontend (Mobile)
+
+```bash
+# Em outro terminal, acesse o diretório mobile
+cd mobile
+
+# Instale as dependências
+npm install
+
+# Configure a URL base da API em src/api/client.ts (IP local ou túnel HTTPS)
+# Inicie o servidor de desenvolvimento do Expo
+npx expo start
+```
+
+## Licença
+
+Este projeto está sob a licença **MIT**. Consulte o arquivo [LICENSE](LICENSE) para mais detalhes.
