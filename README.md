@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="https://imgs.search.brave.com/-htwwsS-FiLG2cUPDzs-pOKOS0AGQHo7bsiYi4WoJQQ/rs:fit:860:0:0:0/g:ce/aHR0cHM6Ly9tZWRp/YS5pc3RvY2twaG90/by5jb20vaWQvNTIx/NDY5Njg0L3ZlY3Rv/ci9tYW50aXMtaGFu/ZC1kcmF3bi5qcGc_/cz02MTJ4NjEyJnc9/MCZrPTIwJmM9OVVR/M2luaGx2azVaNVNO/MVNGMXRLRXJkVnc2/T0x3WjQ1cUwtTlVk/TzZTRT0" alt="Mantis Mascote" width="130" />
+  <img src="[https://imgs.search.brave.com/-htwwsS-FiLG2cUPDzs-pOKOS0AGQHo7bsiYi4WoJQQ/rs:fit:860:0:0:0/g:ce/aHR0cHM6Ly9tZWRp/YS5pc3RvY2twaG90/by5jb20vaWQvNTIx/NDY5Njg0L3ZlY3Rv/ci9tYW50aXMtaGFu/ZC1kcmF3bi5qcGc_/cz02MTJ4NjEyJnc9/MCZrPTIwJmM9OVVR/M2luaGx2azVaNVNO/MVNGMXRLRXJkVnc2/T0x3WjQ1cUwtTlVk/TzZTRT0](https://img.magnific.com/premium-vector/praying-mantis-engraving-sketch-drawing-isolated-white-background-colored-vector-illustration_919663-563.jpg?semt=ais_hybrid&w=740&q=80)" alt="Mantis Mascote" width="130" />
 
   <h1>MANTIS — Campus Systems</h1>
 
