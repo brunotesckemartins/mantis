@@ -8,7 +8,9 @@ module Api
         if current_user.requester?
           @tickets = current_user.requested_tickets
         elsif current_user.technician?
-          @tickets = Ticket.where(status: 'aberto').or(Ticket.where(technician_id: current_user.id))
+          @tickets = Ticket.where(status: 'aberto')
+                           .or(Ticket.where(technician_id: current_user.id))
+                           .or(Ticket.where(requester_id: current_user.id))
         else
           @tickets = Ticket.all
         end
@@ -24,6 +26,15 @@ module Api
         @tickets = @tickets.order(created_at: :desc).includes(:category, :requester, :technician, ticket_events: :user, photos_attachments: :blob)
 
         render json: @tickets.map { |t| ticket_json(t) }
+      end
+
+      def show
+        @ticket = Ticket.includes(:category, :requester, :technician, ticket_events: :user, photos_attachments: :blob).find(params[:id])
+        unless can_access_ticket?(@ticket)
+          return render json: { error: 'Acesso negado.' }, status: :forbidden
+        end
+
+        render json: ticket_json(@ticket), status: :ok
       end
 
       def create
@@ -133,6 +144,14 @@ module Api
       end
 
       private
+
+      def can_access_ticket?(ticket)
+        return true if current_user.manager?
+        return true if ticket.requester_id == current_user.id
+        return true if current_user.technician? && (ticket.status == 'aberto' || ticket.technician_id == current_user.id)
+
+        false
+      end
 
       def ticket_params
         # Adicionado o :location aqui
