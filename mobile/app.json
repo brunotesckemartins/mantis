@@ -22,7 +22,16 @@
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
-      "expo-secure-store"
+      "expo-secure-store",
+      "expo-notifications",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Permita o acesso às fotos para anexar imagens aos chamados e alterar seu avatar.",
+          "cameraPermission": "Permita o acesso à câmera para tirar fotos dos problemas nos chamados."
+        }
+      ],
+      "expo-status-bar"
     ]
   }
 }
