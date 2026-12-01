@@ -67,7 +67,7 @@ O sistema possui controle de acesso baseado em três perfis distintos:
 
 ## Estrutura do Projeto
 
-```text
+```
 mantis/
 ├── api/        # API REST em Ruby on Rails 8
 └── mobile/     # Aplicativo mobile em React Native / Expo
