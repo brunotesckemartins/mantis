@@ -112,37 +112,12 @@ cd mobile
 # Instale as dependências
 npm install
 
-# Configure a URL da API (IP local da máquina ou túnel HTTPS)
-echo "EXPO_PUBLIC_API_URL=http://<IP-da-maquina>:3000" > .env
+# Configure a URL da API (use o IP da máquina na rede local ao testar em um celular)
+echo "EXPO_PUBLIC_API_URL=http://localhost:3000" > .env
 
 # Inicie o servidor de desenvolvimento do Expo
-npx expo start --lan
+npx expo start
 ```
-
-> A URL também pode ser trocada dentro do app: na tela de login, toque em **"Servidor: … Alterar"**, informe o endereço e use **"Salvar e testar"** (o app verifica `/health`).
-
-### 3. Gerando o APK (Android)
-
-O build é feito na nuvem pelo [EAS Build](https://docs.expo.dev/build/introduction/) com o perfil `preview` de `mobile/eas.json`:
-
-```bash
-cd mobile
-npx eas-cli@latest build -p android --profile preview
-```
-
-Ao final, o EAS mostra o link para baixar o `.apk`.
-
-## Testando o App
-
-Para avaliação, veja **[ACESSO_PROFESSOR.md](ACESSO_PROFESSOR.md)**: instalação do APK, como apontar o app para a API e os dados do banco.
-
-Usuários criados pelo `db:seed` (senha `password123` para todos):
-
-| Perfil | E-mail |
-|---|---|
-| Gestor | `gestor@ufsc.br` |
-| Técnico | `tecnico@ufsc.br`, `amanda@ufsc.br` |
-| Solicitante | `teste@ufsc.br`, `joao@ufsc.br`, `marina@ufsc.br` |
 
 ## Licença
 
