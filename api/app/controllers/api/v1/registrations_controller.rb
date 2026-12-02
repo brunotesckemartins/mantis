@@ -13,8 +13,14 @@ module Api
 
         build_resource(sign_up_params)
         resource.role = role if role.present?
-        resource.save
 
+        # BLINDAGEM DE SEGURANÇA:
+        # Se o frontend não mandar um role, ou mandar algo inválido, força para 'requester'
+        unless resource.role.in?(%w[requester technician manager])
+          resource.role = 'requester'
+        end
+
+        resource.save
         if resource.persisted?
           render json: {
             message: 'Conta criada com sucesso.',

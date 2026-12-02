@@ -1,0 +1,88 @@
+<div style="font-family: Arial, Helvetica, sans-serif; max-width: 620px; margin: 0 auto; color: #1f2937; background-color: #f9fafb; padding: 24px; border-radius: 12px; border: 1px solid #e5e7eb;">
+  <div style="border-bottom: 2px solid #111827; padding-bottom: 12px; margin-bottom: 20px;">
+    <h2 style="margin: 0; color: #111827; font-size: 20px;">
+      <%= @is_resolved ? "Chamado Resolvido" : "Atualização de Chamado" %> — <%= @ticket.code %>
+    </h2>
+    <p style="margin: 4px 0 0; font-size: 13px; color: #6b7280;">Sistema de Suporte de TI • Mantis</p>
+  </div>
+
+  <p style="font-size: 15px; line-height: 1.5;">
+    Olá, <strong><%= @ticket.requester.name %></strong>!
+  </p>
+
+  <% if @is_resolved %>
+    <p style="font-size: 15px; line-height: 1.5;">
+      Seu chamado foi marcado como <strong style="color: #059669;">Resolvido</strong><%= @ticket.technician ? " pelo técnico <strong>#{@ticket.technician.name}</strong>".html_safe : "" %>. Confira abaixo o resumo completo do atendimento:
+    </p>
+  <% else %>
+    <p style="font-size: 15px; line-height: 1.5;">
+      O status do seu chamado foi alterado de <strong><%= @old_status_label %></strong> para <strong><%= @new_status_label %></strong>.
+    </p>
+  <% end %>
+
+  <div style="background-color: #ffffff; border: 1px solid #e5e7eb; border-radius: 8px; padding: 16px; margin: 18px 0;">
+    <h3 style="margin: 0 0 12px; font-size: 15px; color: #111827;">Detalhes do Chamado</h3>
+    <table style="width: 100%; border-collapse: collapse; font-size: 14px;">
+      <tr>
+        <td style="padding: 6px 0; color: #6b7280; width: 140px;"><strong>Protocolo:</strong></td>
+        <td style="padding: 6px 0; color: #111827;"><%= @ticket.code %></td>
+      </tr>
+      <tr>
+        <td style="padding: 6px 0; color: #6b7280;"><strong>Título:</strong></td>
+        <td style="padding: 6px 0; color: #111827;"><%= @ticket.title %></td>
+      </tr>
+      <tr>
+        <td style="padding: 6px 0; color: #6b7280;"><strong>Status:</strong></td>
+        <td style="padding: 6px 0; color: #111827;"><%= @new_status_label %></td>
+      </tr>
+      <% if @ticket.category.present? %>
+        <tr>
+          <td style="padding: 6px 0; color: #6b7280;"><strong>Categoria:</strong></td>
+          <td style="padding: 6px 0; color: #111827;"><%= @ticket.category.name %></td>
+        </tr>
+      <% end %>
+      <% if @ticket.respond_to?(:location) && @ticket.location.present? %>
+        <tr>
+          <td style="padding: 6px 0; color: #6b7280;"><strong>Localização:</strong></td>
+          <td style="padding: 6px 0; color: #111827;"><%= @ticket.location %></td>
+        </tr>
+      <% end %>
+      <tr>
+        <td style="padding: 6px 0; color: #6b7280;"><strong>Prioridade:</strong></td>
+        <td style="padding: 6px 0; color: #111827;"><%= @priority_label %></td>
+      </tr>
+      <% if @ticket.technician.present? %>
+        <tr>
+          <td style="padding: 6px 0; color: #6b7280;"><strong>Técnico:</strong></td>
+          <td style="padding: 6px 0; color: #111827;"><%= @ticket.technician.name %></td>
+        </tr>
+      <% end %>
+      <tr>
+        <td style="padding: 6px 0; color: #6b7280;"><strong>Aberto em:</strong></td>
+        <td style="padding: 6px 0; color: #111827;"><%= @ticket.created_at.in_time_zone('America/Sao_Paulo').strftime('%d/%m/%Y às %H:%M') %></td>
+      </tr>
+      <% if @ticket.resolved_at.present? %>
+        <tr>
+          <td style="padding: 6px 0; color: #6b7280;"><strong>Resolvido em:</strong></td>
+          <td style="padding: 6px 0; color: #111827;"><%= @ticket.resolved_at.in_time_zone('America/Sao_Paulo').strftime('%d/%m/%Y às %H:%M') %></td>
+        </tr>
+      <% end %>
+    </table>
+  </div>
+
+  <div style="background-color: #ffffff; border: 1px solid #e5e7eb; border-radius: 8px; padding: 16px; margin-bottom: 16px;">
+    <h3 style="margin: 0 0 8px; font-size: 14px; color: #374151;">Descrição do Problema</h3>
+    <p style="margin: 0; font-size: 14px; line-height: 1.6; color: #4b5563; white-space: pre-line;"><%= @ticket.description %></p>
+  </div>
+
+  <% if @ticket.solution.present? %>
+    <div style="background-color: #ecfdf5; border: 1px solid #10b981; border-radius: 8px; padding: 16px; margin-bottom: 18px;">
+      <h3 style="margin: 0 0 8px; font-size: 15px; color: #065f46;">Solução Aplicada</h3>
+      <p style="margin: 0; font-size: 14px; line-height: 1.6; color: #064e3b; white-space: pre-line;"><%= @ticket.solution %></p>
+    </div>
+  <% end %>
+
+  <p style="font-size: 13px; color: #6b7280; line-height: 1.5; margin-top: 20px;">
+    Caso o problema persista, você pode reabrir este chamado diretamente pelo aplicativo Mantis.
+  </p>
+</div>

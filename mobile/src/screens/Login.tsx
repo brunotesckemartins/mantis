@@ -1,5 +1,5 @@
 
-import React, { useState, useContext } from 'react';
+import React, { useState, useContext, useEffect } from 'react';
 import {
   View,
   Text,
@@ -17,6 +17,7 @@ import { ThemeContext } from '../contexts/ThemeContext';
 import XmbBackground from '../components/XmbBackground';
 import GlassButton from '../components/GlassButton';
 import { SPACING } from '../theme';
+import api, { getApiUrl, loadApiUrl, setApiUrl } from '../api/client';
 
 export default function Login({ navigation }: any) {
   const { signIn } = useContext(AuthContext);
@@ -26,6 +27,36 @@ export default function Login({ navigation }: any) {
   const [password, setPassword] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
   const [submitting, setSubmitting] = useState(false);
+
+  // servidor da api, editavel para o apk funcionar com qualquer hospedagem/ip
+  const [serverUrl, setServerUrl] = useState(getApiUrl());
+  const [serverDraft, setServerDraft] = useState('');
+  const [editingServer, setEditingServer] = useState(false);
+  const [serverStatus, setServerStatus] = useState<'idle' | 'testing' | 'ok' | 'fail'>('idle');
+
+  useEffect(() => {
+    loadApiUrl().then(() => setServerUrl(getApiUrl()));
+  }, []);
+
+  function openServerEditor() {
+    setServerDraft(serverUrl);
+    setServerStatus('idle');
+    setEditingServer(true);
+  }
+
+  async function saveServer() {
+    const saved = await setApiUrl(serverDraft);
+    setServerUrl(saved);
+    setServerDraft(saved);
+    setServerStatus('testing');
+    try {
+      await api.get('/health', { timeout: 8000 });
+      setServerStatus('ok');
+      setEditingServer(false);
+    } catch {
+      setServerStatus('fail');
+    }
+  }
 
   async function handleLogin() {
     setErrorMsg('');
@@ -200,6 +231,62 @@ export default function Login({ navigation }: any) {
               </Text>
             </TouchableOpacity>
           </View>
+
+          <View style={styles.serverBox}>
+            {editingServer ? (
+              <>
+                <Text style={[styles.label, { color: colors.textSecondary }]}>
+                  Servidor da API
+                </Text>
+                <TextInput
+                  style={[
+                    styles.input,
+                    {
+                      backgroundColor: colors.backgroundDeep,
+                      borderColor: colors.border,
+                      color: colors.textPrimary,
+                    },
+                  ]}
+                  placeholder="http://192.168.0.10:3000"
+                  placeholderTextColor={colors.textMuted}
+                  keyboardType="url"
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  value={serverDraft}
+                  onChangeText={setServerDraft}
+                  onSubmitEditing={saveServer}
+                />
+                <View style={styles.serverActions}>
+                  <TouchableOpacity onPress={() => setEditingServer(false)} activeOpacity={0.7}>
+                    <Text style={[styles.serverLink, { color: colors.textMuted }]}>Cancelar</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    onPress={saveServer}
+                    disabled={serverStatus === 'testing'}
+                    activeOpacity={0.7}
+                  >
+                    <Text style={[styles.serverLink, { color: colors.accentSilver, fontWeight: 'bold' }]}>
+                      {serverStatus === 'testing' ? 'Testando...' : 'Salvar e testar'}
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+                {serverStatus === 'fail' ? (
+                  <Text style={[styles.serverHint, { color: colors.statusDanger }]}>
+                    Salvo, mas o servidor não respondeu em /health.
+                  </Text>
+                ) : null}
+              </>
+            ) : (
+              <TouchableOpacity onPress={openServerEditor} activeOpacity={0.7}>
+                <Text style={[styles.serverHint, { color: colors.textMuted }]}>
+                  Servidor: {serverUrl}
+                  {serverStatus === 'ok' ? '  ✓' : ''}
+                  {'  '}
+                  <Text style={{ color: colors.accentSilver, fontWeight: 'bold' }}>Alterar</Text>
+                </Text>
+              </TouchableOpacity>
+            )}
+          </View>
         </ScrollView>
       </KeyboardAvoidingView>
     </XmbBackground>
@@ -308,5 +395,26 @@ const styles = StyleSheet.create({
   registerText: {
     fontSize: 14,
     textAlign: 'center',
+  },
+
+  serverBox: {
+    width: '100%',
+    marginTop: SPACING.lg,
+  },
+
+  serverActions: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
+
+  serverLink: {
+    fontSize: 14,
+    paddingVertical: SPACING.xs,
+  },
+
+  serverHint: {
+    fontSize: 12,
+    textAlign: 'center',
+    marginTop: SPACING.xs,
   },
 });

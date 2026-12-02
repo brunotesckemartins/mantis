@@ -10,7 +10,6 @@ interface ThemeContextData {
 export const ThemeContext = createContext<ThemeContextData>({} as ThemeContextData);
 
 export const ThemeProvider = ({ children }: { children: ReactNode }) => {
-  // MUDANÇA AQUI: Inicia como false (Tema Claro)
   const [isDark, setIsDark] = useState(false);
 
   const toggleTheme = () => setIsDark(!isDark);

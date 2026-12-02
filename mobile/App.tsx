@@ -10,7 +10,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AuthProvider, AuthContext } from './src/contexts/AuthContext';
 import { ThemeProvider, ThemeContext } from './src/contexts/ThemeContext';
-import { ToastProvider } from './src/contexts/ToastContext'; // <-- Importe o Toast
+import { ToastProvider } from './src/contexts/ToastContext';
 import { getNavigationTheme } from './src/theme';
 
 import CustomTabBar from './src/components/CustomTabBar';
@@ -98,7 +98,7 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <ThemeProvider>
-        <ToastProvider> {/* <-- Adicionado aqui */}
+        <ToastProvider>
           <AuthProvider>
             <AppRoutes />
           </AuthProvider>
