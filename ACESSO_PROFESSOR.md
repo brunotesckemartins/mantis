@@ -2,7 +2,8 @@
 
 ## 1. Instalar o app (Android)
 
-- **APK:** _link do EAS Build (preencher quando o build terminar)_
+- **APK:** https://expo.dev/artifacts/eas/4PibjdJjqCgSVksW44cuilNXuC98VjMBpO0wwzEKOo0.apk
+- Página do build (com QR code para instalar): https://expo.dev/accounts/tescke/projects/mobile/builds/c93652bd-3e66-4fdd-bd19-2396d0ecba08
 - Abra o link no celular Android, baixe o APK e permita "instalar apps desconhecidos" quando o Android pedir.
 
 ## 2. Apontar o app para a API
